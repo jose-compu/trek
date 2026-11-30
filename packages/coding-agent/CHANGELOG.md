@@ -4,6 +4,12 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.16] - 2026-11-30
+
+### Fixed
+
+- Version lockstep with OpenAI Responses temperature omission on reasoning models.
+
 ## [1.0.0-rc.15] - 2026-11-30
 
 ### Fixed

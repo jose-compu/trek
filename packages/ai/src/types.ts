@@ -436,6 +436,8 @@ export interface OpenAIResponsesCompat {
 	supportsLongCacheRetention?: boolean;
 	/** Whether the Responses route accepts a top-level `seed` field. OpenAI rejects it. Default: false. */
 	supportsSeed?: boolean;
+	/** Whether the Responses route accepts `temperature` / `top_p`. GPT-5 reasoning models reject them. Default: !reasoning. */
+	supportsTemperature?: boolean;
 }
 
 /** Compatibility settings for Anthropic Messages-compatible APIs. */

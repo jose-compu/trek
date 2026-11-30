@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.16] - 2026-11-30
+
+### Fixed
+
+- OpenAI Responses omits `temperature` and `top_p` on reasoning models (e.g. `gpt-5.4-mini`).
+
 ## [1.0.0-rc.15] - 2026-11-30
 
 ### Fixed

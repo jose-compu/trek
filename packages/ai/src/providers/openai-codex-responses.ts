@@ -450,11 +450,12 @@ function buildRequestBody(
 		parallel_tool_calls: true,
 	};
 
-	if (options?.temperature !== undefined) {
+	const supportsTemperature = model.compat?.supportsTemperature ?? !model.reasoning;
+	if (options?.temperature !== undefined && supportsTemperature) {
 		body.temperature = options.temperature;
 	}
 
-	if (options?.topP !== undefined) {
+	if (options?.topP !== undefined && supportsTemperature) {
 		body.top_p = options.topP;
 	}
 
