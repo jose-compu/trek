@@ -20,6 +20,7 @@ import { isCloudflareProvider, resolveCloudflareBaseUrl } from "./cloudflare.ts"
 import { buildCopilotDynamicHeaders, hasCopilotVisionInput } from "./github-copilot-headers.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import { convertResponsesMessages, convertResponsesTools, processResponsesStream } from "./openai-responses-shared.ts";
+import { getOpenAIResponsesCompat } from "./openai-responses-compat.ts";
 import { mapOpenAIResponsesReasoningEffort } from "./openai-responses-reasoning.ts";
 import { buildBaseOptions } from "./simple-options.ts";
 
@@ -40,11 +41,7 @@ function resolveCacheRetention(cacheRetention?: CacheRetention): CacheRetention 
 }
 
 function getCompat(model: Model<"openai-responses">): Required<OpenAIResponsesCompat> {
-	return {
-		sendSessionIdHeader: model.compat?.sendSessionIdHeader ?? true,
-		supportsLongCacheRetention: model.compat?.supportsLongCacheRetention ?? true,
-		supportsSeed: model.compat?.supportsSeed ?? false,
-	};
+	return getOpenAIResponsesCompat(model);
 }
 
 function getPromptCacheRetention(
@@ -246,11 +243,11 @@ function buildParams(model: Model<"openai-responses">, context: Context, options
 		params.max_output_tokens = options?.maxTokens;
 	}
 
-	if (options?.temperature !== undefined) {
+	if (options?.temperature !== undefined && compat.supportsTemperature) {
 		params.temperature = options?.temperature;
 	}
 
-	if (options?.topP !== undefined) {
+	if (options?.topP !== undefined && compat.supportsTemperature) {
 		params.top_p = options.topP;
 	}
 

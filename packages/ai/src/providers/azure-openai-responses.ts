@@ -14,6 +14,7 @@ import { AssistantMessageEventStream } from "../utils/event-stream.ts";
 import { headersToRecord } from "../utils/headers.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import { convertResponsesMessages, convertResponsesTools, processResponsesStream } from "./openai-responses-shared.ts";
+import { getOpenAIResponsesCompat } from "./openai-responses-compat.ts";
 import { mapOpenAIResponsesReasoningEffort } from "./openai-responses-reasoning.ts";
 import { buildBaseOptions } from "./simple-options.ts";
 
@@ -252,6 +253,7 @@ function buildParams(
 ) {
 	const messages = convertResponsesMessages(model, context, AZURE_TOOL_CALL_PROVIDERS);
 
+	const compat = getOpenAIResponsesCompat(model);
 	const params: ResponseCreateParamsStreaming = {
 		model: deploymentName,
 		input: messages,
@@ -263,11 +265,11 @@ function buildParams(
 		params.max_output_tokens = options?.maxTokens;
 	}
 
-	if (options?.temperature !== undefined) {
+	if (options?.temperature !== undefined && compat.supportsTemperature) {
 		params.temperature = options?.temperature;
 	}
 
-	if (options?.topP !== undefined) {
+	if (options?.topP !== undefined && compat.supportsTemperature) {
 		params.top_p = options.topP;
 	}
 

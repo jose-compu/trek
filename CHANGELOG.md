@@ -1,10 +1,16 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.15`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.16`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.16] - 2026-11-30
+
+### Fixed
+
+- OpenAI GPT-5 reasoning Responses models no longer receive `temperature` / `top_p` (HTTP 400).
 
 ## [1.0.0-rc.15] - 2026-11-30
 
