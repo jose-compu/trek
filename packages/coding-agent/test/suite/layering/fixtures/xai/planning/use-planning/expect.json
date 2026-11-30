@@ -1,7 +1,7 @@
 {
 	"kind": "plan",
 	"startRole": "planning",
-	"boundId": "grok-4.5",
+	"boundId": "grok-4.6",
 	"reply": "escalate",
 	"replyTarget": "planning",
 	"liveNetwork": false,

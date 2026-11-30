@@ -53,7 +53,7 @@ Decision  →  Workhorse  ⇄  Planning  ⇄  Frontier
              Tooling (runner)
 ```
 
-1. **Decision** — Local Liquid / LFM: **d1** (one forward pass, zero generated tokens). API stacks: cheapest catalog chat with thinking off (xAI `grok-4.1-fast`, OpenAI Luna, Anthropic Haiku). Idle park and new-topic floor only on api; the d1 Index stays Liquid-local.
+1. **Decision** — Local Liquid / LFM: **d1** (one forward pass, zero generated tokens). API stacks: cheapest catalog chat with thinking off (xAI `grok-4.20-0309-non-reasoning`, OpenAI Luna, Anthropic Haiku). Idle park and new-topic floor only on api; the d1 Index stays Liquid-local.
 2. **Workhorse** — Default Act model. Read-before-write enforced. Starts the climb after Decision.
 3. **Planning** — Thinking / plan brief; may act after elevation. Read-before-write enforced.
 4. **Frontier** — Deep debug, research, hard architecture. Unbound Frontier aliases Planning with deep thinking. Default is API (hybrid). `source: local` or `lmstudio` is allowed.

@@ -1,7 +1,7 @@
 {
 	"kind": "deep",
 	"startRole": "frontier",
-	"boundId": "grok-4.20-multi-agent",
+	"boundId": "grok-4.7",
 	"reply": "escalate",
 	"replyTarget": "frontier",
 	"liveNetwork": false,

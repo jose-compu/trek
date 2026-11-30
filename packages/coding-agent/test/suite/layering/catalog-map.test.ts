@@ -45,11 +45,11 @@ describe("catalog auto-map", () => {
 
 	it("maps xAI Fast/mid/coding/multi-agent from catalog tags", () => {
 		const mapped = mapCatalogToRoles(load("xai"));
-		expect(mapped.roles.decision?.id).toBe("grok-4.1-fast");
-		expect(mapped.roles.tooling?.id).toBe("grok-4.1-fast");
-		expect(mapped.roles.workhorse?.id).toBe("grok-4.3");
-		expect(mapped.roles.planning?.id).toBe("grok-4.5");
-		expect(mapped.roles.frontier?.id).toBe("grok-4.20-multi-agent");
+		expect(mapped.roles.decision?.id).toBe("grok-4.20-0309-non-reasoning");
+		expect(mapped.roles.tooling?.id).toBe("grok-4.20-0309-non-reasoning");
+		expect(mapped.roles.workhorse?.id).toBe("grok-4.5");
+		expect(mapped.roles.planning?.id).toBe("grok-4.6");
+		expect(mapped.roles.frontier?.id).toBe("grok-4.7");
 	});
 
 	it("binds Workhorse + Planning when Anthropic has no Frontier tag", () => {
@@ -130,10 +130,10 @@ describe("catalog auto-map", () => {
 		const again = applyAutoLayering(flat, load("openai"));
 		expect(again.roles.planning?.id).toBe("gpt-6.1-sol");
 		const switched = applyAutoLayering(withHierarchy(again, { layering: "auto" }), load("xai"));
-		expect(switched.roles.workhorse?.id).toBe("grok-4.3");
-		expect(switched.roles.planning?.id).toBe("grok-4.5");
-		expect(switched.roles.tooling?.id).toBe("grok-4.1-fast");
-		expect(switched.roles.decision?.id).toBe("grok-4.1-fast");
+		expect(switched.roles.workhorse?.id).toBe("grok-4.5");
+		expect(switched.roles.planning?.id).toBe("grok-4.6");
+		expect(switched.roles.tooling?.id).toBe("grok-4.20-0309-non-reasoning");
+		expect(switched.roles.decision?.id).toBe("grok-4.20-0309-non-reasoning");
 	});
 
 	it("one-model apply stays single and does not expand extras", () => {
@@ -177,7 +177,7 @@ describe("catalog auto-map", () => {
 		const grok = applyAutoLayering(leftover, load("xai"));
 		expect(grok.roles.decision).toMatchObject({
 			source: "api",
-			id: "grok-4.1-fast",
+			id: "grok-4.20-0309-non-reasoning",
 			provider: "xai",
 			thinking: "off",
 		});

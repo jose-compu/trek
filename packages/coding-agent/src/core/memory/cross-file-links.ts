@@ -10,7 +10,26 @@ export interface CrossFileLink {
 	linkType: "import" | "test-pair" | "doc-module";
 }
 
-const LINK_MARKER = /\[links:(\[[\s\S]*?\])\]/;
+const LINKS_MARKER = "[links:";
+const MAX_LINKS_MARKER_SCAN = 32_768;
+
+function extractLinksJsonPayload(stored: string): string | undefined {
+	const start = stored.indexOf(LINKS_MARKER);
+	if (start === -1) return undefined;
+	let i = start + LINKS_MARKER.length;
+	if (stored[i] !== "[") return undefined;
+	let depth = 0;
+	const end = Math.min(stored.length, start + MAX_LINKS_MARKER_SCAN);
+	for (; i < end; i++) {
+		const ch = stored[i];
+		if (ch === "[") depth++;
+		else if (ch === "]") {
+			depth--;
+			if (depth === 0) return stored.slice(start + LINKS_MARKER.length, i + 1);
+		}
+	}
+	return undefined;
+}
 
 const JS_EXT = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
 
@@ -172,10 +191,10 @@ function resolveKnown(known: ReadonlySet<string>, target: string): string | unde
 
 /** Parse `[links:…]` from a stored chunk row. */
 export function parseCrossFileLinks(stored: string): CrossFileLink[] {
-	const match = LINK_MARKER.exec(stored);
-	if (!match?.[1]) return [];
+	const payload = extractLinksJsonPayload(stored);
+	if (!payload) return [];
 	try {
-		const parsed = JSON.parse(match[1]) as unknown;
+		const parsed = JSON.parse(payload) as unknown;
 		if (!Array.isArray(parsed)) return [];
 		return parsed.filter(
 			(item): item is CrossFileLink =>

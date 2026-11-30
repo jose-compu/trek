@@ -61,6 +61,11 @@ import bar from "npm-package";
 		expect(parseCrossFileLinks(stored)).toEqual([{ targetPath: "src/b.ts", linkType: "import" }]);
 	});
 
+	it("returns empty when links marker is unclosed", () => {
+		const stored = `[links:[${"[".repeat(2000)}`;
+		expect(parseCrossFileLinks(stored)).toEqual([]);
+	});
+
 	it("handles spec test files", () => {
 		const code = `describe("foo", () => { /* ... */ });`;
 		const links = generateCrossFileLinks(code, "foo.spec.ts", "unknown");

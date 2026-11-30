@@ -147,7 +147,19 @@ export function renderHighlightedHtml(html: string, theme: HighlightTheme = {}):
 	return output;
 }
 
+const MAX_HIGHLIGHT_CHARS = 65_536;
+
 export function highlight(code: string, options: HighlightOptions = {}): string {
+	if (code.length > MAX_HIGHLIGHT_CHARS) {
+		const theme = options.theme;
+		const defaultFmt = theme?.default;
+		return defaultFmt
+			? code
+					.split("\n")
+					.map((line) => defaultFmt(line))
+					.join("\n")
+			: code;
+	}
 	const engine = getHljs();
 	const html = options.language
 		? engine.highlight(code, {

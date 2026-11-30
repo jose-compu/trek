@@ -1,6 +1,6 @@
 # Trek Agent — Implementation Roadmap
 
-**Status:** **1.0.0-rc.12** on `release-1-0-rc1`. Stable line remains **0.20.8** on `release-0-20`. **Next:** final `v1.0.0` after the remaining ship gate. Multilingual memory (**0.21**) and the rest of the agentic bench (**1.1**) are post-1.0.  
+**Status:** **1.0.0-rc.13** on `release-1-0-rc1`. Stable line remains **0.20.8** on `release-0-20`. **Next:** final `v1.0.0` after the remaining ship gate. Multilingual memory (**0.21**) and the rest of the agentic bench (**1.1**) are post-1.0.  
 **Baseline:** `pi-original/` (Pi Coding Agent monorepo) → hard fork into `trek/` (independent repo)  
 **Versioning:** Stages through 0.20 are **minor** releases (`0.1.0` … `0.20.x`). **1.0.0** is the first **major** ship gate. Patch releases remain hotfixes within a stage. Release candidates use `1.0.0-rc.N` (GitHub prerelease only; **no npm** until an explicit later decision).  
 **Sources:** `PROMPT.md`, `SPECS_SAFETY_HARNESS.md` (safety harness), `SPECS_REFLECTIVE_AGENT.md` (reflective loop). **Canonical agent cycle:** `Observe → Intend → Act → Reflect` (O→I→A→R). The safety spec’s Plan→Act→Reflect maps to the same loop with **Plan = Intend** and **Observe** mandatory upfront — not a separate P→A→R stack.

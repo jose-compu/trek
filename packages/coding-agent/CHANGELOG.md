@@ -4,6 +4,16 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.13] - 2026-11-30
+
+### Changed
+
+- xAI auto catalog uses models this key can call: decision and tooling `grok-4.20-0309-non-reasoning`, workhorse `grok-4.5`, planning `grok-4.6`, frontier `grok-4.7`. `grok-4.1-fast` is gone, and the multi-agent ids are not chat completions.
+
+### Fixed
+
+- Session `re:` search, `/patterns` redact regexes, memory `[links:…]` parsing, highlight.js previews, structure chunking, edit line-span matching, and project file walks are capped so pathological input cannot wedge the TUI on large repos.
+
 ## [1.0.0-rc.12] - 2026-11-26
 
 ### Fixed

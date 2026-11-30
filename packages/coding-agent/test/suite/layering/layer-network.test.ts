@@ -41,7 +41,7 @@ describe("layer network", () => {
 		const catalog = loadCatalogFixture(join(catalogs, "xai.json"));
 		const layered = resolveRuntime(applyAutoLayering(defaultRuntimeConfig(), catalog));
 		expect(layered.layering).toBe("auto");
-		expect(layered.roles.tooling?.id).toBe("grok-4.1-fast");
+		expect(layered.roles.tooling?.id).toBe("grok-4.20-0309-non-reasoning");
 		expect(shouldInjectLayerNetwork(layered)).toBe(true);
 		expect(shouldAutoDelegateLiveNetwork("what is the weather in paris?", layered)).toBe(true);
 		expect(shouldAutoDelegateLiveNetwork("fix the typo", layered)).toBe(false);

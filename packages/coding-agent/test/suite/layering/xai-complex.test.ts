@@ -76,11 +76,11 @@ describe("xAI complex layering fixtures", () => {
 
 	it("maps Fast/mid/coding/multi-agent on auto", () => {
 		expect(layered.layering).toBe("auto");
-		expect(layered.roles.decision?.id).toBe("grok-4.1-fast");
-		expect(layered.roles.tooling?.id).toBe("grok-4.1-fast");
-		expect(layered.roles.workhorse?.id).toBe("grok-4.3");
-		expect(layered.roles.planning?.id).toBe("grok-4.5");
-		expect(layered.roles.frontier?.id).toBe("grok-4.20-multi-agent");
+		expect(layered.roles.decision?.id).toBe("grok-4.20-0309-non-reasoning");
+		expect(layered.roles.tooling?.id).toBe("grok-4.20-0309-non-reasoning");
+		expect(layered.roles.workhorse?.id).toBe("grok-4.5");
+		expect(layered.roles.planning?.id).toBe("grok-4.6");
+		expect(layered.roles.frontier?.id).toBe("grok-4.7");
 	});
 
 	for (const [role, pack] of PACKS) {
@@ -116,7 +116,7 @@ describe("xAI complex layering fixtures", () => {
 	it("binds Frontier on move-to-frontier prompts", () => {
 		expect(selectSessionRole({ text: "move to frontier model", resolved: layered })).toMatchObject({
 			role: "frontier",
-			modelId: "grok-4.20-multi-agent",
+			modelId: "grok-4.7",
 		});
 		expect(selectSessionRole({ text: "scalate layering to frontier grok model", resolved: layered }).role).toBe(
 			"frontier",

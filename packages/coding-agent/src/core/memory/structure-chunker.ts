@@ -27,7 +27,12 @@ export interface ChunkOptions {
  * Parse file into structure-aware chunks.
  * Language detection from file extension.
  */
+const MAX_STRUCTURE_LINES = 12_000;
+
 export function chunkByStructure(content: string, options: ChunkOptions): StructureChunk[] {
+	if (content.split("\n").length > MAX_STRUCTURE_LINES) {
+		return chunkFallback(content, options.maxLinesPerChunk ?? 50);
+	}
 	const ext = getExtension(options.filePath);
 
 	if (ext === ".md" || ext === ".mdx") {

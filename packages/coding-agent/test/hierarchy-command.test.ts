@@ -133,10 +133,10 @@ describe("/hierarchy", () => {
 		expect(written).toContain("Provider");
 		expect(written).toContain("Model");
 		expect(written).toContain("Think");
-		expect(written).toMatch(/^tooling\s+api\s+xai\s+grok-4\.1-fast\s+off\s*$/m);
-		expect(written).toMatch(/^workhorse\s+api\s+xai\s+grok-4\.3\s+brief\s*$/m);
-		expect(written).toMatch(/^planning\s+api\s+xai\s+grok-4\.5\s+deep\s*$/m);
-		expect(written).toMatch(/^frontier\s+api\s+xai\s+grok-4\.20-multi-agent\s+deep\s*$/m);
+		expect(written).toMatch(/^tooling\s+api\s+xai\s+grok-4\.20-0309-non-reasoning\s+off\s*$/m);
+		expect(written).toMatch(/^workhorse\s+api\s+xai\s+grok-4\.5\s+brief\s*$/m);
+		expect(written).toMatch(/^planning\s+api\s+xai\s+grok-4\.6\s+deep\s*$/m);
+		expect(written).toMatch(/^frontier\s+api\s+xai\s+grok-4\.7\s+deep\s*$/m);
 		expect(written).toMatch(/^verifier\s+-\s+-\s+unset\s+-\s*$/m);
 	});
 
