@@ -3,17 +3,20 @@ import type { DeterminismSupport, ProviderDeterminism } from "./types.ts";
 
 const TABLE: Record<string, Omit<ProviderDeterminism, "provider">> = {
 	faux: { support: "seed", notes: "Test fixture; seed is binding in-process." },
-	openai: { support: "best-effort", notes: "Sends seed; log system_fingerprint when present." },
-	"azure-openai-responses": {
+	openai: {
 		support: "best-effort",
-		notes: "OpenAI-compatible seed; backend may drift.",
+		notes: "Chat Completions send seed; Responses API models omit seed (OpenAI rejects it).",
+	},
+	"azure-openai-responses": {
+		support: "unsupported",
+		notes: "Responses route does not send seed.",
 	},
 	google: { support: "best-effort", notes: "Gemini seed is documented as best-effort." },
 	"google-vertex": { support: "best-effort", notes: "Vertex seed is documented as best-effort." },
 	anthropic: { support: "unsupported", notes: "No seed field; temperature=0 is not deterministic." },
 	"openai-codex-responses": {
-		support: "best-effort",
-		notes: "OpenAI Responses path; treat like OpenAI seed.",
+		support: "unsupported",
+		notes: "Responses route does not send seed.",
 	},
 	xai: { support: "best-effort", notes: "Grok seed is best-effort when the API accepts it." },
 	local: {

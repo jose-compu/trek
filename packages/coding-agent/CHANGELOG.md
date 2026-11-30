@@ -4,6 +4,12 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.14] - 2026-11-30
+
+### Fixed
+
+- Version lockstep with OpenAI Responses `seed` omission in `@trek/ai` (fixes 400 Unknown parameter: `seed` on gpt-4.1 / gpt-5.x ladder configs).
+
 ## [1.0.0-rc.13] - 2026-11-30
 
 ### Changed

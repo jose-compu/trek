@@ -434,6 +434,8 @@ export interface OpenAIResponsesCompat {
 	sendSessionIdHeader?: boolean;
 	/** Whether the provider supports `prompt_cache_retention: "24h"`. Default: true. */
 	supportsLongCacheRetention?: boolean;
+	/** Whether the Responses route accepts a top-level `seed` field. OpenAI rejects it. Default: false. */
+	supportsSeed?: boolean;
 }
 
 /** Compatibility settings for Anthropic Messages-compatible APIs. */

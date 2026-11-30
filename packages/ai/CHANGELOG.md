@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.14] - 2026-11-30
+
+### Fixed
+
+- OpenAI Responses requests no longer send `seed`, which the API rejects with HTTP 400. Chat Completions and other providers are unchanged.
+
 ## [1.0.0-rc.13] - 2026-11-30
 
 ### Changed

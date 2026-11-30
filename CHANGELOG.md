@@ -1,10 +1,16 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.13`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.14`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.14] - 2026-11-30
+
+### Fixed
+
+- OpenAI Responses requests no longer send unsupported `seed` (HTTP 400 on gpt-4.1 / gpt-5.x ladder configs).
 
 ## [1.0.0-rc.13] - 2026-11-30
 

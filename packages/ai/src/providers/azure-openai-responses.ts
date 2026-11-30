@@ -270,10 +270,6 @@ function buildParams(
 		params.top_p = options.topP;
 	}
 
-	if (options?.seed !== undefined) {
-		(params as { seed?: number }).seed = options.seed;
-	}
-
 	if (context.tools && context.tools.length > 0) {
 		params.tools = convertResponsesTools(context.tools);
 	}
