@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync,
 import { join } from "node:path";
 import { parse } from "yaml";
 import { getPackageDir } from "../../config.ts";
+import { compileUserRegex } from "../../utils/safe-regexp.ts";
 import type { Lesson } from "../reflective-loop/lesson.ts";
 
 export type LessonSeverity = "low" | "medium" | "high" | "critical";
@@ -434,7 +435,7 @@ function redactList(value: unknown): RegExp[] {
 	for (const item of value) {
 		if (typeof item !== "string" || item.length === 0 || item.length > 200) continue;
 		try {
-			patterns.push(new RegExp(item, "i"));
+			patterns.push(compileUserRegex(item));
 		} catch {
 			// A bad overlay regex is ignored rather than failing the turn.
 		}

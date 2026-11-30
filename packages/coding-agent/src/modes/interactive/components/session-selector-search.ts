@@ -1,5 +1,6 @@
 import { fuzzyMatch } from "@trek/tui";
 import type { SessionInfo } from "../../../core/session-manager.ts";
+import { compileUserRegex, searchWithUserRegex } from "../../../utils/safe-regexp.ts";
 
 export type SortMode = "threaded" | "recent" | "relevance";
 
@@ -49,7 +50,7 @@ export function parseSearchQuery(query: string): ParsedSearchQuery {
 			return { mode: "regex", tokens: [], regex: null, error: "Empty regex" };
 		}
 		try {
-			return { mode: "regex", tokens: [], regex: new RegExp(pattern, "i") };
+			return { mode: "regex", tokens: [], regex: compileUserRegex(pattern) };
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : String(err);
 			return { mode: "regex", tokens: [], regex: null, error: msg };
@@ -120,7 +121,7 @@ export function matchSession(session: SessionInfo, parsed: ParsedSearchQuery): M
 		if (!parsed.regex) {
 			return { matches: false, score: 0 };
 		}
-		const idx = text.search(parsed.regex);
+		const idx = searchWithUserRegex(parsed.regex, text);
 		if (idx < 0) return { matches: false, score: 0 };
 		return { matches: true, score: idx * 0.1 };
 	}

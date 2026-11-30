@@ -1,10 +1,16 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.12`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.13`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.13] - 2026-11-30
+
+### Changed
+
+- xAI auto catalog uses models this key can call: decision and tooling `grok-4.20-0309-non-reasoning`, workhorse `grok-4.5`, planning `grok-4.6`, frontier `grok-4.7`. `grok-4.1-fast` is gone, and the multi-agent ids are not chat completions.
 
 ## [1.0.0-rc.12] - 2026-11-26
 

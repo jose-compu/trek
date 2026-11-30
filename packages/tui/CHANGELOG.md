@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.13] - 2026-11-30
+
+### Changed
+
+- Version lockstep with the xAI catalog update in `@trek/coding-agent`.
+
 ## [1.0.0-rc.12] - 2026-11-26
 
 ### Fixed

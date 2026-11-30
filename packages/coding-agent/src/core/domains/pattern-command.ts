@@ -4,6 +4,7 @@
  */
 
 import { parse, stringify } from "yaml";
+import { assertSafeUserRegexPattern } from "../../utils/safe-regexp.ts";
 import {
 	formatLessonPattern,
 	lessonPatternFor,
@@ -225,8 +226,12 @@ function editNever(doc: Record<string, unknown>, args: string[]): void {
 		return;
 	}
 	try {
+		assertSafeUserRegexPattern(source);
 		new RegExp(source, "i");
-	} catch {
+	} catch (err) {
+		if (err instanceof Error && err.message.includes("nested")) {
+			throw new Error(err.message);
+		}
 		throw new Error("that never-store pattern is not a valid regular expression");
 	}
 	if (list.includes(source)) throw new Error("that pattern is already in never store");

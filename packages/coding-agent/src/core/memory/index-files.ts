@@ -53,6 +53,8 @@ const TEXT_EXT = new Set([
 ]);
 
 const MAX_BYTES = 200_000;
+/** Cap walked files so a huge clone cannot block the event loop during indexProject. */
+const MAX_INDEX_FILES = 4_000;
 
 export function isIndexableProject(dir: string): boolean {
 	if (!dir) return false;
@@ -150,6 +152,7 @@ export function listProjectFiles(cwd: string): string[] {
 }
 
 function walk(dir: string, stack: readonly IgnoreFrame[], cwd: string, out: string[]): void {
+	if (out.length >= MAX_INDEX_FILES) return;
 	const next = maybePushLocalGitignore([...stack], dir);
 	let entries: import("node:fs").Dirent[];
 	try {
@@ -158,6 +161,7 @@ function walk(dir: string, stack: readonly IgnoreFrame[], cwd: string, out: stri
 		return;
 	}
 	for (const entry of entries) {
+		if (out.length >= MAX_INDEX_FILES) return;
 		if (SKIP_DIRS.has(entry.name)) continue;
 		const abs = join(dir, entry.name);
 		const isDir = entry.isDirectory();

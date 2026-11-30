@@ -344,14 +344,14 @@ describe("layer execute", () => {
 			applyAutoLayering(defaultRuntimeConfig(), loadCatalogFixture(join(catalogs, "xai.json"))),
 		);
 		expect(handoffRoleIds(grok.roles, ["workhorse", "planning", "frontier"])).toEqual([
-			"grok-4.3",
 			"grok-4.5",
-			"grok-4.20-multi-agent",
+			"grok-4.6",
+			"grok-4.7",
 		]);
 		expect(handoffRoleIds(grok.roles, layerNodeRoles(load("layer-escalate")))).toEqual([
-			"grok-4.3",
 			"grok-4.5",
-			"grok-4.5",
+			"grok-4.6",
+			"grok-4.6",
 		]);
 	});
 

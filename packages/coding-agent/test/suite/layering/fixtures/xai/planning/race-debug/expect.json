@@ -1,7 +1,7 @@
 {
 	"kind": "deep",
 	"startRole": "planning",
-	"boundId": "grok-4.5",
+	"boundId": "grok-4.6",
 	"reply": "none",
 	"liveNetwork": false,
 	"autoDelegate": false

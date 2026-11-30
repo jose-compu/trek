@@ -135,7 +135,9 @@ export function fuzzyFindText(content: string, oldText: string): FuzzyMatchResul
 		};
 	}
 
-	const lineSpan = findUniqueLineSpan(content, oldText);
+	const MAX_LINES_FOR_LINE_SPAN = 12_000;
+	const lineSpan =
+		content.split("\n").length <= MAX_LINES_FOR_LINE_SPAN ? findUniqueLineSpan(content, oldText) : undefined;
 	if (lineSpan) {
 		return {
 			found: true,
