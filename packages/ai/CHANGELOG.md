@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.15] - 2026-11-30
+
+### Fixed
+
+- OpenAI Responses maps Trek `minimal` (brief thinking) to API `low`; GPT-5.x rejects `minimal` with HTTP 400.
+
 ## [1.0.0-rc.14] - 2026-11-30
 
 ### Fixed

@@ -273,6 +273,13 @@ function applyThinkingLevelMetadata(model: Model<any>): void {
 		mergeThinkingLevelMap(model, { minimal: "low" });
 	}
 	if (
+		(model.api === "openai-responses" || model.api === "azure-openai-responses") &&
+		model.reasoning &&
+		/^gpt-5/i.test(model.id)
+	) {
+		mergeThinkingLevelMap(model, { minimal: "low" });
+	}
+	if (
 		model.api === "openai-responses" &&
 		model.provider === "openai" &&
 		OPENAI_RESPONSES_NONE_REASONING_MODELS.has(model.id)
