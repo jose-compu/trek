@@ -372,6 +372,8 @@ export class InteractiveMode {
 	private autoCompactionEscapeHandler?: () => void;
 	/** Global Escape listener while compacting (works even if editor is not focused). */
 	private compactionInputUnsub?: () => void;
+	/** Global Escape listener while the agent is running (streaming / tools). */
+	private streamingInputUnsub?: () => void;
 
 	// Auto-retry state
 	private retryLoader: Loader | undefined = undefined;
@@ -2646,10 +2648,8 @@ export class InteractiveMode {
 		// Set up handlers on defaultEditor - they use this.editor for text access
 		// so they work correctly regardless of which editor is active
 		this.defaultEditor.onEscape = () => {
-			if (this.session.isStreaming) {
-				this.restoreQueuedMessagesToEditor({ abort: true });
-			} else if (this.session.isBashRunning) {
-				this.session.abortBash();
+			if (this.interruptActiveAgent()) {
+				return;
 			} else if (this.isBashMode) {
 				this.editor.setText("");
 				this.isBashMode = false;
@@ -3028,6 +3028,14 @@ export class InteractiveMode {
 		switch (event.type) {
 			case "agent_start":
 				this.pendingTools.clear();
+				this.streamingInputUnsub?.();
+				this.streamingInputUnsub = this.ui.addInputListener((data) => {
+					if (this.keybindings.matches(data, "app.interrupt")) {
+						this.interruptActiveAgent();
+						return { consume: true };
+					}
+					return undefined;
+				});
 				if (this.settingsManager.getShowTerminalProgress()) {
 					this.ui.terminal.setProgress(true);
 				}
@@ -3262,6 +3270,10 @@ export class InteractiveMode {
 
 			case "agent_end": {
 				const keepWorking = event.willRetry || event.willContinue;
+				if (!keepWorking) {
+					this.streamingInputUnsub?.();
+					this.streamingInputUnsub = undefined;
+				}
 				if (!keepWorking) {
 					if (this.settingsManager.getShowTerminalProgress()) {
 						this.ui.terminal.setProgress(false);
@@ -4260,6 +4272,19 @@ export class InteractiveMode {
 			const hintText = theme.fg("dim", `↳ ${dequeueHint} to edit all queued messages`);
 			this.pendingMessagesContainer.addChild(new TruncatedText(hintText, 1, 0));
 		}
+	}
+
+	/** Escape / app.interrupt: stop streaming, bash, or compaction-in-editor paths. Returns true when handled. */
+	private interruptActiveAgent(): boolean {
+		if (this.session.isStreaming) {
+			this.restoreQueuedMessagesToEditor({ abort: true });
+			return true;
+		}
+		if (this.session.isBashRunning) {
+			this.session.abortBash();
+			return true;
+		}
+		return false;
 	}
 
 	private restoreQueuedMessagesToEditor(options?: { abort?: boolean; currentText?: string }): number {

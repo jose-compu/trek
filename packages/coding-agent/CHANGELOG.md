@@ -4,6 +4,12 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.17] - 2026-11-30
+
+### Fixed
+
+- **Escape** during agent runs uses a global input listener (same pattern as compaction cancel), so interrupt works when the editor is not focused.
+
 ## [1.0.0-rc.16] - 2026-11-30
 
 ### Fixed
