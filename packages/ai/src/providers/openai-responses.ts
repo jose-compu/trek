@@ -42,6 +42,7 @@ function getCompat(model: Model<"openai-responses">): Required<OpenAIResponsesCo
 	return {
 		sendSessionIdHeader: model.compat?.sendSessionIdHeader ?? true,
 		supportsLongCacheRetention: model.compat?.supportsLongCacheRetention ?? true,
+		supportsSeed: model.compat?.supportsSeed ?? false,
 	};
 }
 
@@ -252,7 +253,7 @@ function buildParams(model: Model<"openai-responses">, context: Context, options
 		params.top_p = options.topP;
 	}
 
-	if (options?.seed !== undefined) {
+	if (options?.seed !== undefined && compat.supportsSeed) {
 		(params as { seed?: number }).seed = options.seed;
 	}
 
