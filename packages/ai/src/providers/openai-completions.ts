@@ -45,6 +45,19 @@ import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import { buildBaseOptions } from "./simple-options.ts";
 import { transformMessages } from "./transform-messages.ts";
 
+/** Loopback OpenAI-compatible servers — hostname only, not substring "localhost" in cloud URLs. */
+function isLoopbackOpenAiBaseUrl(baseUrl: string): boolean {
+	if (!baseUrl) {
+		return false;
+	}
+	try {
+		const host = new URL(baseUrl).hostname.toLowerCase();
+		return host === "127.0.0.1" || host === "localhost" || host === "::1";
+	} catch {
+		return /\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/i.test(baseUrl);
+	}
+}
+
 /**
  * Check if conversation messages contain tool calls or tool results.
  * This is needed because Anthropic (via proxy) requires the tools param
@@ -180,7 +193,7 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 			const localOpenAi =
 				model.provider === "local" ||
 				model.provider === "lmstudio" ||
-				/127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+				isLoopbackOpenAiBaseUrl(model.baseUrl ?? "");
 			const skipRepetitionGuard = localOpenAi;
 			const assertNotRepetitive = (guard: StreamRepetitionGuard, delta: string) => {
 				if (skipRepetitionGuard) {
@@ -431,7 +444,7 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 				const localHost =
 					model.provider === "local" ||
 					model.provider === "lmstudio" ||
-					/127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+					isLoopbackOpenAiBaseUrl(model.baseUrl ?? "");
 				const hasOutput = output.content.some((block) => {
 					if (block.type === "text") return block.text.length > 0;
 					if (block.type === "thinking") return block.thinking.length > 0;
@@ -1236,9 +1249,7 @@ function detectCompat(model: Model<"openai-completions">): ResolvedOpenAIComplet
 	const isGrok = provider === "xai" || baseUrl.includes("api.x.ai");
 	const isDeepSeek = provider === "deepseek" || baseUrl.includes("deepseek.com");
 	const isLocalLm =
-		provider === "lmstudio" ||
-		provider === "local" ||
-		/127\.0\.0\.1|localhost/.test(baseUrl);
+		provider === "lmstudio" || provider === "local" || isLoopbackOpenAiBaseUrl(baseUrl);
 	const isOpenRouterDeveloperRoleModel =
 		isOpenRouter && (model.id.startsWith("anthropic/") || model.id.startsWith("openai/"));
 	const cacheControlFormat = provider === "openrouter" && model.id.startsWith("anthropic/") ? "anthropic" : undefined;
