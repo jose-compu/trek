@@ -1,0 +1,49 @@
+name: Fresh install
+
+# Runs scripts/fresh-install.sh in a bare debian:bookworm-slim container (no Node.js,
+# no git) as a non-root user and requires a working `trek --version`.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release-1-0-rc1
+  pull_request:
+    branches:
+      - release-1-0-rc1
+
+concurrency:
+  group: fresh-install-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  clean-container:
+    name: fresh install (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Build this checkout from source; the script downloads Node.js itself.
+          - mode: source
+            args: --source /src
+          # Newest GitHub prerelease that has release assets.
+          - mode: binary
+            args: --binary v1.0.0-rc.14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run fresh-install.sh in a clean container
+        env:
+          INSTALL_ARGS: ${{ matrix.args }}
+        run: |
+          docker run --rm -e INSTALL_ARGS -v "$PWD:/src:ro" debian:bookworm-slim bash -euo pipefail -c '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends ca-certificates curl >/dev/null
+            useradd --create-home trek
+            su trek -c "bash /src/scripts/fresh-install.sh $INSTALL_ARGS"
+            su trek -c "\$HOME/.local/bin/trek --version"
+          '
