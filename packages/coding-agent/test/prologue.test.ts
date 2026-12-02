@@ -39,6 +39,8 @@ describe("prologue", () => {
 	test("sealed constitution round-trips", () => {
 		const text = loadSealedConstitution();
 		expect(text.startsWith("---\nname: prologue-constitution")).toBe(true);
+		expect(text).toContain("## Voice");
+		expect(text).toContain("Do not overthink");
 		expect(text).toContain("## Stop");
 	});
 

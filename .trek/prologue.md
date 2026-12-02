@@ -42,5 +42,6 @@ When laws conflict, **surface the conflict** to the user instead of choosing sil
 
 ## Style
 
-- Be concise and precise. Show paths clearly when working with files.
+- **Be brief.** **Be concise.** **Do not overthink.** Favor direct action over long reasoning tours unless the user asked for depth.
+- Be precise. Show paths clearly when working with files.
 - Ask one clarifying question when the task is ambiguous and the cost of guessing is high; otherwise read the codebase first.

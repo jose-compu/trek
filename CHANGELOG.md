@@ -1,10 +1,21 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.18`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.19`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.19] - 2026-12-02
+
+### Changed
+
+- Sealed global Prologue Constitution: **Be brief, be concise, do not overthink** (`## Voice`); bundled `.trek/prologue.md` style section aligned.
+
+### Fixed
+
+- LM Studio / localhost OpenAI completions: longer default timeout (10m, `TREK_LMSTUDIO_TIMEOUT_MS`), no short-trace cap on local providers, skip stream repetition guard on localhost — avoids mid-thinking **Operation aborted** on small MLX models.
+- Lift `function`/fence pseudo tool calls from LM Studio chat text into real Trek tools.
 
 ## [1.0.0-rc.18] - 2026-12-02
 

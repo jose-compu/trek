@@ -85,6 +85,27 @@ describe("liftLocalToolText security", () => {
 		expect(lift('{"notName":"write","arguments":{"path":"x"}}').stopReason).toBe("stop");
 	});
 
+	it("lifts agent-style function fences (bare argument JSON)", () => {
+		const callBegin = "<|" + "redacted_tool_call_begin" + "|>";
+		const fenced = lift(
+			[
+				"I'll scaffold the page.",
+				`${callBegin}function`,
+				"write",
+				"```json",
+				'{"path":"index.html","content":"<html></html>"}',
+				"```",
+				`${callBegin}function`,
+				"bash",
+				"```json",
+				'{"command":"touch main.js"}',
+				"```",
+			].join("\n"),
+		);
+		expect(fenced.stopReason).toBe("toolUse");
+		expect(fenced.content.map((p) => (p as { name?: string }).name)).toEqual(["write", "bash"]);
+	});
+
 	it("rejects null bytes and oversize strings", () => {
 		const nul = lift(`{"name":"write","arguments":{"path":"a\\u0000b","content":"x"}}`);
 		expect(nul.stopReason).toBe("stop");

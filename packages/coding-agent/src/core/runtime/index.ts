@@ -194,7 +194,10 @@ export { localLlamaChatModel } from "./local-llama-model.ts";
 export {
 	LMSTUDIO_PROVIDER,
 	LOCAL_LLAMA_PROVIDER,
+	DEFAULT_LMSTUDIO_TIMEOUT_MS,
 	LOCAL_LLAMA_TIMEOUT_MS,
+	lmStudioTimeoutMs,
+	localProviderTimeoutMs,
 	lmStudioChatModel,
 } from "./local-model.ts";
 export {
