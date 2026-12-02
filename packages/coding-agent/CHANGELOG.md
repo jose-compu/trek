@@ -4,6 +4,12 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.18] - 2026-12-02
+
+### Fixed
+
+- The compiled `trek` binary embeds highlight.js, so highlighting a code block no longer exits with `Cannot find module 'highlight.js/lib/index.js'` (seen on Windows). The Node CLI keeps loading highlight.js lazily.
+
 ## [1.0.0-rc.17] - 2026-11-30
 
 ### Fixed

@@ -1,10 +1,17 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.17`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.18`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.18] - 2026-12-02
+
+### Fixed
+
+- Standalone binaries (Windows, macOS, Linux) no longer crash with `Cannot find module 'highlight.js/lib/index.js'` the first time code is syntax-highlighted. highlight.js is now embedded by `bun build --compile` while the Node CLI still loads it lazily.
+- `npm ci` and the CI build on `release-1-0-rc1` work again (root `package.json` restored, model-catalog test drift fixed; #336).
 
 ## [1.0.0-rc.17] - 2026-11-30
 
