@@ -969,10 +969,11 @@ export function convertMessages(
 				} else if (toolCalls.length > 0) {
 					assistantMsg.content = "";
 				}
+				const jinjaAssistant = assistantMsg as unknown as Record<string, unknown>;
 				for (const key of ["reasoning_content", "reasoning", "reasoning_text"] as const) {
-					delete (assistantMsg as Record<string, unknown>)[key];
+					delete jinjaAssistant[key];
 				}
-				delete (assistantMsg as { reasoning_details?: unknown }).reasoning_details;
+				delete jinjaAssistant.reasoning_details;
 			}
 
 			if (toolCalls.length > 0) {
