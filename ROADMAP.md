@@ -1606,7 +1606,7 @@ Tag `v1.0.0-rc.11` will publish a GitHub prerelease (`--prerelease`, not `latest
 - [ ] Unit suite timing and an install / `trek --version` smoke on the release branch (daily CI checks out `main`).
 - [ ] E2E smoke with a mocked local server.
 - [ ] Fresh install script on a clean machine produces a working `trek --version`.
-- [ ] A public Pi plugin sample installs and runs.
+- [x] A public Pi plugin sample installs and runs. `test/pi-plugin-sample-install.test.ts` installs `examples/extensions/with-deps` with `trek install npm:` from a local registry and calls its tool against a mocked model; `pi-plugin-smoke.yml` does the same for the public `pi-agent-extensions` from npm. Extension loader subpath aliases (`pi-ai/compat`, `pi-tui/terminal-image`) fixed.
 - [x] `assets/cheatsheet-1.0.png` matches `assets/cheatsheet.html`. Spanish: `assets/cheatsheet-1.0-es.png` / `assets/cheatsheet-es.html`. The tree still has `assets/cheatsheet-0.18.png`.
 - [x] Port the 0.20.7 blank-line `edit` anchor (`2c7c2db`) so 1.0 is not behind `v0.20.8` (shipped **rc.6**).
 - [ ] `build-binaries.yml` passes `--prerelease` for tags that contain `-rc`.

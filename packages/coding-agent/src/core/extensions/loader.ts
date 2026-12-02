@@ -12,6 +12,7 @@ import * as _bundledPiAi from "@trek/ai";
 import * as _bundledPiAiOauth from "@trek/ai/oauth";
 import type { KeyId } from "@trek/tui";
 import * as _bundledPiTui from "@trek/tui";
+import * as _bundledPiTuiTerminalImage from "@trek/tui/terminal-image";
 import { createJiti } from "jiti/static";
 // Static imports of packages that extensions may use.
 // These MUST be static so Bun bundles them into the compiled binary.
@@ -53,17 +54,24 @@ const VIRTUAL_MODULES: Record<string, unknown> = {
 	"@sinclair/typebox/value": _bundledTypeboxValue,
 	"@trek/agent-core": _bundledPiAgentCore,
 	"@trek/tui": _bundledPiTui,
+	"@trek/tui/terminal-image": _bundledPiTuiTerminalImage,
 	"@trek/ai": _bundledPiAi,
 	"@trek/ai/oauth": _bundledPiAiOauth,
 	"@trek/coding-agent": _bundledPiCodingAgent,
 	"@earendil-works/pi-agent-core": _bundledPiAgentCore,
 	"@earendil-works/pi-tui": _bundledPiTui,
+	"@earendil-works/pi-tui/terminal-image": _bundledPiTuiTerminalImage,
 	"@earendil-works/pi-ai": _bundledPiAi,
+	// Upstream pi-ai/compat re-exports the root API (complete, getModel, StringEnum, ...);
+	// @trek/ai exports all of it from the root.
+	"@earendil-works/pi-ai/compat": _bundledPiAi,
 	"@earendil-works/pi-ai/oauth": _bundledPiAiOauth,
 	"@earendil-works/pi-coding-agent": _bundledPiCodingAgent,
 	"@mariozechner/pi-agent-core": _bundledPiAgentCore,
 	"@mariozechner/pi-tui": _bundledPiTui,
+	"@mariozechner/pi-tui/terminal-image": _bundledPiTuiTerminalImage,
 	"@mariozechner/pi-ai": _bundledPiAi,
+	"@mariozechner/pi-ai/compat": _bundledPiAi,
 	"@mariozechner/pi-ai/oauth": _bundledPiAiOauth,
 	"@mariozechner/pi-coding-agent": _bundledPiCodingAgent,
 };
@@ -98,24 +106,33 @@ function getAliases(): Record<string, string> {
 	const piCodingAgentEntry = packageIndex;
 	const piAgentCoreEntry = resolveWorkspaceOrImport("agent/dist/index.js", "@trek/agent-core");
 	const piTuiEntry = resolveWorkspaceOrImport("tui/dist/index.js", "@trek/tui");
+	const piTuiTerminalImageEntry = resolveWorkspaceOrImport("tui/dist/terminal-image.js", "@trek/tui/terminal-image");
 	const piAiEntry = resolveWorkspaceOrImport("ai/dist/index.js", "@trek/ai");
 	const piAiOauthEntry = resolveWorkspaceOrImport("ai/dist/oauth.js", "@trek/ai/oauth");
 
+	// jiti matches aliases by prefix. A package alias points at a file, so every subpath that
+	// is imported (by an extension, or by Trek code that jiti loads through
+	// @trek/coding-agent) needs its own entry, or it resolves to `.../dist/index.js/<subpath>`.
 	_aliases = {
 		"@trek/coding-agent": piCodingAgentEntry,
 		"@trek/agent-core": piAgentCoreEntry,
 		"@trek/tui": piTuiEntry,
+		"@trek/tui/terminal-image": piTuiTerminalImageEntry,
 		"@trek/ai": piAiEntry,
 		"@trek/ai/oauth": piAiOauthEntry,
 		"@earendil-works/pi-coding-agent": piCodingAgentEntry,
 		"@earendil-works/pi-agent-core": piAgentCoreEntry,
 		"@earendil-works/pi-tui": piTuiEntry,
+		"@earendil-works/pi-tui/terminal-image": piTuiTerminalImageEntry,
 		"@earendil-works/pi-ai": piAiEntry,
+		"@earendil-works/pi-ai/compat": piAiEntry,
 		"@earendil-works/pi-ai/oauth": piAiOauthEntry,
 		"@mariozechner/pi-coding-agent": piCodingAgentEntry,
 		"@mariozechner/pi-agent-core": piAgentCoreEntry,
 		"@mariozechner/pi-tui": piTuiEntry,
+		"@mariozechner/pi-tui/terminal-image": piTuiTerminalImageEntry,
 		"@mariozechner/pi-ai": piAiEntry,
+		"@mariozechner/pi-ai/compat": piAiEntry,
 		"@mariozechner/pi-ai/oauth": piAiOauthEntry,
 		typebox: typeboxEntry,
 		"typebox/compile": typeboxCompileEntry,

@@ -4,6 +4,10 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+### Fixed
+
+- Pi extensions that import `@earendil-works/pi-ai/compat` or `@earendil-works/pi-tui/terminal-image` (and the `@mariozechner` names), or the `@earendil-works/pi-coding-agent` value API, load again. The public `pi-agent-extensions` package failed with `Cannot find module '.../dist/index.js/terminal-image'`.
+
 ## [1.0.0-rc.17] - 2026-11-30
 
 ### Fixed
