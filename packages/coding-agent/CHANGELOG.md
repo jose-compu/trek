@@ -4,6 +4,12 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.20] - 2026-12-02
+
+### Fixed
+
+- LM Studio sessions: sanitize tool-call replay for Jinja chat templates (`Unknown test: sequence` on multi-step tool loops such as read then edit).
+
 ## [1.0.0-rc.19] - 2026-12-02
 
 ### Changed
