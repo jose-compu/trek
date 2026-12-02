@@ -170,6 +170,7 @@ const replayCompat: Required<OpenAICompletionsCompat> = {
 	cacheControlFormat: "anthropic",
 	sendSessionAffinityHeaders: false,
 	supportsLongCacheRetention: true,
+	requiresJinjaSafeToolReplay: false,
 };
 
 describe("xAI Grok reasoning_content replay", () => {

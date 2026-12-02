@@ -1,10 +1,16 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.19`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.20`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.20] - 2026-12-02
+
+### Fixed
+
+- LM Studio / localhost OpenAI chat: **Jinja-safe tool replay** — flatten multipart assistant/user content to strings, stringify numeric tool args, encode JSON arrays (e.g. `edit` `edits`) for templates that lack `is sequence` (fixes `Unknown test: sequence` after read → edit loops).
 
 ## [1.0.0-rc.19] - 2026-12-02
 

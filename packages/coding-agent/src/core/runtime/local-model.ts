@@ -54,6 +54,8 @@ export function lmStudioChatModel(input: { modelId: string; endpoint?: string })
 			supportsUsageInStreaming: false,
 			maxTokensField: "max_tokens",
 			supportsStrictMode: false,
+			requiresJinjaSafeToolReplay: true,
+			requiresThinkingAsText: true,
 		},
 	};
 }

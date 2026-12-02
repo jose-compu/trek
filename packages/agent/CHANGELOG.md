@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.20] - 2026-12-02
+
+### Fixed
+
+- Version lockstep with `@trek/coding-agent` 1.0.0-rc.20 (LM Studio Jinja tool replay).
+
 ## [1.0.0-rc.19] - 2026-12-02
 
 ### Changed

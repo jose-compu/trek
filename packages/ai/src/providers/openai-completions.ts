@@ -33,6 +33,10 @@ import { AssistantMessageEventStream } from "../utils/event-stream.ts";
 import { headersToRecord } from "../utils/headers.ts";
 import { parseStreamingJson } from "../utils/json-parse.ts";
 import { sanitizeJsonValue, sanitizeProviderText } from "../utils/sanitize-unicode.ts";
+import {
+	jinjaSafeToolCallArgumentsString,
+	jinjaSafeToolResultContent,
+} from "../utils/jinja-safe-tool-replay.ts";
 import { REPETITIVE_STREAM_ERROR, StreamRepetitionGuard } from "../utils/stream-repetition.ts";
 import { trekEnv } from "../utils/trek-env.ts";
 import { isCloudflareProvider, resolveCloudflareBaseUrl } from "./cloudflare.ts";
@@ -40,6 +44,19 @@ import { buildCopilotDynamicHeaders, hasCopilotVisionInput } from "./github-copi
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import { buildBaseOptions } from "./simple-options.ts";
 import { transformMessages } from "./transform-messages.ts";
+
+/** Loopback OpenAI-compatible servers — hostname only, not substring "localhost" in cloud URLs. */
+function isLoopbackOpenAiBaseUrl(baseUrl: string): boolean {
+	if (!baseUrl) {
+		return false;
+	}
+	try {
+		const host = new URL(baseUrl).hostname.toLowerCase();
+		return host === "127.0.0.1" || host === "localhost" || host === "::1";
+	} catch {
+		return /\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/i.test(baseUrl);
+	}
+}
 
 /**
  * Check if conversation messages contain tool calls or tool results.
@@ -176,7 +193,7 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 			const localOpenAi =
 				model.provider === "local" ||
 				model.provider === "lmstudio" ||
-				/127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+				isLoopbackOpenAiBaseUrl(model.baseUrl ?? "");
 			const skipRepetitionGuard = localOpenAi;
 			const assertNotRepetitive = (guard: StreamRepetitionGuard, delta: string) => {
 				if (skipRepetitionGuard) {
@@ -427,7 +444,7 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 				const localHost =
 					model.provider === "local" ||
 					model.provider === "lmstudio" ||
-					/127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+					isLoopbackOpenAiBaseUrl(model.baseUrl ?? "");
 				const hasOutput = output.content.some((block) => {
 					if (block.type === "text") return block.text.length > 0;
 					if (block.type === "thinking") return block.thinking.length > 0;
@@ -855,10 +872,23 @@ export function convertMessages(
 					}
 				});
 				if (content.length === 0) continue;
-				params.push({
-					role: "user",
-					content,
-				});
+				if (compat.requiresJinjaSafeToolReplay) {
+					const textParts = content.filter((part) => part.type === "text").map((part) => part.text);
+					const hasImages = content.some((part) => part.type === "image_url");
+					if (!hasImages && textParts.length > 0) {
+						params.push({
+							role: "user",
+							content: textParts.join("\n"),
+						});
+					} else {
+						params.push({ role: "user", content });
+					}
+				} else {
+					params.push({
+						role: "user",
+						content,
+					});
+				}
 			}
 		} else if (msg.role === "assistant") {
 			// Some providers don't accept null content, use empty string instead
@@ -884,13 +914,13 @@ export function convertMessages(
 				.filter(isThinkingContentBlock)
 				.filter((block) => block.thinking.trim().length > 0);
 			if (nonEmptyThinkingBlocks.length > 0) {
-				if (compat.requiresThinkingAsText) {
+				if (compat.requiresThinkingAsText && !compat.requiresJinjaSafeToolReplay) {
 					// Convert thinking blocks to plain text (no tags to avoid model mimicking them)
 					const thinkingText = nonEmptyThinkingBlocks
 						.map((block) => sanitizeProviderText(block.thinking))
 						.join("\n\n");
 					assistantMsg.content = [{ type: "text", text: thinkingText }, ...assistantTextParts];
-				} else {
+				} else if (!compat.requiresJinjaSafeToolReplay) {
 					// Always send assistant content as a plain string (OpenAI Chat Completions
 					// API standard format). Sending as an array of {type:"text", text:"..."}
 					// objects is non-standard and causes some models (e.g. DeepSeek V3.2 via
@@ -924,13 +954,37 @@ export function convertMessages(
 				assistantMsg.content = assistantText;
 			}
 
+			if (compat.requiresJinjaSafeToolReplay) {
+				const parts: string[] = [];
+				if (nonEmptyThinkingBlocks.length > 0) {
+					parts.push(
+						nonEmptyThinkingBlocks.map((block) => sanitizeProviderText(block.thinking)).join("\n\n"),
+					);
+				}
+				if (assistantText.length > 0) {
+					parts.push(assistantText);
+				}
+				if (parts.length > 0) {
+					assistantMsg.content = parts.join("\n\n");
+				} else if (toolCalls.length > 0) {
+					assistantMsg.content = "";
+				}
+				for (const key of ["reasoning_content", "reasoning", "reasoning_text"] as const) {
+					delete (assistantMsg as Record<string, unknown>)[key];
+				}
+				delete (assistantMsg as { reasoning_details?: unknown }).reasoning_details;
+			}
+
 			if (toolCalls.length > 0) {
+				const stringifyArgs = compat.requiresJinjaSafeToolReplay
+					? jinjaSafeToolCallArgumentsString
+					: stringifyToolCallArguments;
 				assistantMsg.tool_calls = toolCalls.map((tc) => ({
 					id: tc.id,
 					type: "function" as const,
 					function: {
 						name: tc.name,
-						arguments: stringifyToolCallArguments(tc.arguments),
+						arguments: stringifyArgs(tc.arguments),
 					},
 				}));
 				const reasoningDetails = toolCalls
@@ -984,9 +1038,12 @@ export function convertMessages(
 				// Always send tool result with text (or placeholder if only images)
 				const hasText = textResult.length > 0;
 				// Some providers require the 'name' field in tool results
+				const rawToolText = sanitizeProviderText(hasText ? textResult : "(see attached image)");
 				const toolResultMsg: ChatCompletionToolMessageParam = {
 					role: "tool",
-					content: sanitizeProviderText(hasText ? textResult : "(see attached image)"),
+					content: compat.requiresJinjaSafeToolReplay
+						? jinjaSafeToolResultContent(rawToolText)
+						: rawToolText,
 					tool_call_id: toolMsg.toolCallId,
 				};
 				if (compat.requiresToolResultName && toolMsg.toolName) {
@@ -1191,6 +1248,8 @@ function detectCompat(model: Model<"openai-completions">): ResolvedOpenAIComplet
 
 	const isGrok = provider === "xai" || baseUrl.includes("api.x.ai");
 	const isDeepSeek = provider === "deepseek" || baseUrl.includes("deepseek.com");
+	const isLocalLm =
+		provider === "lmstudio" || provider === "local" || isLoopbackOpenAiBaseUrl(baseUrl);
 	const isOpenRouterDeveloperRoleModel =
 		isOpenRouter && (model.id.startsWith("anthropic/") || model.id.startsWith("openai/"));
 	const cacheControlFormat = provider === "openrouter" && model.id.startsWith("anthropic/") ? "anthropic" : undefined;
@@ -1205,8 +1264,9 @@ function detectCompat(model: Model<"openai-completions">): ResolvedOpenAIComplet
 		maxTokensField: useMaxTokens ? "max_tokens" : "max_completion_tokens",
 		requiresToolResultName: false,
 		requiresAssistantAfterToolResult: false,
-		requiresThinkingAsText: false,
+		requiresThinkingAsText: isLocalLm,
 		requiresReasoningContentOnAssistantMessages: isDeepSeek,
+		requiresJinjaSafeToolReplay: isLocalLm,
 		thinkingFormat: isDeepSeek
 			? "deepseek"
 			: isZai
@@ -1263,5 +1323,7 @@ function getCompat(model: Model<"openai-completions">): ResolvedOpenAICompletion
 		cacheControlFormat: model.compat.cacheControlFormat ?? detected.cacheControlFormat,
 		sendSessionAffinityHeaders: model.compat.sendSessionAffinityHeaders ?? detected.sendSessionAffinityHeaders,
 		supportsLongCacheRetention: model.compat.supportsLongCacheRetention ?? detected.supportsLongCacheRetention,
+		requiresJinjaSafeToolReplay:
+			model.compat.requiresJinjaSafeToolReplay ?? detected.requiresJinjaSafeToolReplay,
 	};
 }

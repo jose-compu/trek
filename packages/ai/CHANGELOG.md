@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.20] - 2026-12-02
+
+### Fixed
+
+- `requiresJinjaSafeToolReplay` for lmstudio/local: flatten thinking replay, jinja-safe tool arguments and tool results (`jinja-safe-tool-replay.ts`).
+
 ## [1.0.0-rc.19] - 2026-12-02
 
 ### Changed
