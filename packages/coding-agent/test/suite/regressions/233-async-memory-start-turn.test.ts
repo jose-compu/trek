@@ -64,6 +64,14 @@ function manager(
 	});
 }
 
+// Poll instead of a fixed sleep: ~1s of slow embeds can exceed a fixed wait on a loaded CI runner.
+async function waitForIdle(mem: MemoryManager, timeoutMs = 10_000): Promise<void> {
+	const deadline = Date.now() + timeoutMs;
+	while (!mem.status().includes("idle") && Date.now() < deadline) {
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+}
+
 afterEach(() => {
 	while (dirs.length > 0) {
 		const dir = dirs.pop();
@@ -89,7 +97,7 @@ describe("async memory indexing", () => {
 		expect(mem.status()).toContain("indexing");
 
 		// Wait for background indexing to complete
-		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await waitForIdle(mem);
 
 		// After completion, status should show idle
 		expect(mem.status()).toContain("idle");
@@ -104,7 +112,7 @@ describe("async memory indexing", () => {
 
 		await mem.start();
 		// Wait for initial index to complete
-		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await waitForIdle(mem);
 
 		const turnTime = Date.now();
 		await mem.recordTurn(
@@ -140,7 +148,7 @@ describe("async memory indexing", () => {
 		}
 
 		// Wait for completion
-		await new Promise((resolve) => setTimeout(resolve, 1500));
+		await waitForIdle(mem);
 		expect(mem.status()).toContain("idle");
 
 		mem.close();
