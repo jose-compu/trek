@@ -4,6 +4,16 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.19] - 2026-12-02
+
+### Changed
+
+- Sealed global Prologue Constitution adds **## Voice**: be brief, be concise, do not overthink; fewer visible meta-checklists unless the user asks.
+
+### Fixed
+
+- LM Studio sessions: 10 minute completion budget (`TREK_LMSTUDIO_TIMEOUT_MS`), skip short-trace and repetition abort on localhost; agent-style `function` fence tool lifting.
+
 ## [1.0.0-rc.18] - 2026-12-02
 
 ### Fixed

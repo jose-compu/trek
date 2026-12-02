@@ -10,10 +10,28 @@ export const LOCAL_LLAMA_PROVIDER = "local";
 export const LMSTUDIO_PROVIDER = "lmstudio";
 
 /**
- * Wall clock for one local completion.
+ * Wall clock for one llama-server completion.
  * 4096 tokens at about 90 tok/s fits in a minute. This aborts a stream that keeps emitting.
  */
 export const LOCAL_LLAMA_TIMEOUT_MS = 120_000;
+
+/** LM Studio can run slowly on long “thinking” spans; do not use the llama-server budget. */
+export const DEFAULT_LMSTUDIO_TIMEOUT_MS = 600_000;
+
+export function lmStudioTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+	const raw = env.TREK_LMSTUDIO_TIMEOUT_MS?.trim();
+	if (raw) {
+		const n = Number.parseInt(raw, 10);
+		if (Number.isFinite(n) && n > 0) {
+			return n;
+		}
+	}
+	return DEFAULT_LMSTUDIO_TIMEOUT_MS;
+}
+
+export function localProviderTimeoutMs(provider: string, env: NodeJS.ProcessEnv = process.env): number {
+	return provider === LMSTUDIO_PROVIDER ? lmStudioTimeoutMs(env) : LOCAL_LLAMA_TIMEOUT_MS;
+}
 
 /** One or more models already loaded in LM Studio. No llama.cpp process. */
 export function lmStudioChatModel(input: { modelId: string; endpoint?: string }): Model<"openai-completions"> {

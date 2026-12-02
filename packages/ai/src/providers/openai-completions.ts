@@ -173,7 +173,11 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 			let hasFinishReason = false;
 			const textRepetition = new StreamRepetitionGuard();
 			const thinkingRepetition = new StreamRepetitionGuard();
+			const skipRepetitionGuard = /127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
 			const assertNotRepetitive = (guard: StreamRepetitionGuard, delta: string) => {
+				if (skipRepetitionGuard) {
+					return;
+				}
 				if (guard.append(delta)) {
 					throw new Error(REPETITIVE_STREAM_ERROR);
 				}

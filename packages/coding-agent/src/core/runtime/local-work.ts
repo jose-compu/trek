@@ -257,7 +257,7 @@ export function liftLocalToolText<T extends LooseToolMessage>(message: T, allowe
 		.filter((part) => part.type === "thinking" && typeof part.text === "string")
 		.map((part) => part.text ?? "")
 		.join("");
-	const calls = parseLooseToolCalls(text, allowed) ?? parseLooseToolCalls(thinking, allowed);
+	const calls = parseLiftedToolCalls(text, allowed) ?? parseLiftedToolCalls(thinking, allowed);
 	if (!calls || calls.length === 0) {
 		return message;
 	}
@@ -429,6 +429,41 @@ function parseLooseToolCalls(text: string, allowed: ReadonlySet<string>): LooseC
 		}
 	}
 	return best;
+}
+
+/**
+ * Some instruction-tuned models (e.g. DeepSeek Coder via LM Studio) print
+ * pseudo agent blocks: a `function` line, tool name, then a fenced JSON args object
+ * — not OpenAI `tool_calls` and not `{"name","arguments"}`.
+ */
+const AGENT_FUNCTION_FENCE =
+	/(?:^|\n)(?:<\|[^|>]+\|>)?function\s*\n([a-zA-Z][a-zA-Z0-9_-]*)\s*\n```(?:json)?\s*\n([\s\S]*?)\n```/gim;
+
+function parseAgentFunctionFenceToolCalls(text: string, allowed: ReadonlySet<string>): LooseCall[] | undefined {
+	const calls: LooseCall[] = [];
+	for (const match of text.matchAll(AGENT_FUNCTION_FENCE)) {
+		const name = match[1]?.trim();
+		const body = match[2]?.trim();
+		if (!name || !body) {
+			continue;
+		}
+		const parsed = parseJsonValue(body);
+		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+			continue;
+		}
+		const call = sanitizeLooseCall(name, parsed as Record<string, unknown>, allowed);
+		if (call) {
+			calls.push(call);
+		}
+	}
+	if (calls.length === 0 || calls.length > MAX_LIFTED_CALLS) {
+		return undefined;
+	}
+	return calls;
+}
+
+function parseLiftedToolCalls(text: string, allowed: ReadonlySet<string>): LooseCall[] | undefined {
+	return parseLooseToolCalls(text, allowed) ?? parseAgentFunctionFenceToolCalls(text, allowed);
 }
 
 /** Stop forcing a tool call after this many tool turns in one user request. */
