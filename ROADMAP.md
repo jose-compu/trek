@@ -1603,7 +1603,7 @@ Tag `v1.0.0-rc.11` will publish a GitHub prerelease (`--prerelease`, not `latest
 
 #### Still required before the final `v1.0.0` tag
 
-- [ ] Unit suite timing and an install / `trek --version` smoke on the release branch (daily CI checks out `main`).
+- [x] Unit suite timing and an install / `trek --version` smoke on the release branch (daily CI checks out `main`). `ci.yml` writes per-workspace `./test.sh` timing to the job summary and the `unit-suite-timing` artifact; `install-version-smoke` packs the workspaces, installs the tarballs outside the repo, and checks `trek --version` (`scripts/install-smoke.mjs`).
 - [ ] E2E smoke with a mocked local server.
 - [ ] Fresh install script on a clean machine produces a working `trek --version`.
 - [ ] A public Pi plugin sample installs and runs.
