@@ -1,0 +1,45 @@
+name: Pi plugin smoke
+
+# `trek install npm:<pkg>` + a mocked-model run that calls the plugin tool.
+# The offline sample (examples/extensions/with-deps via a local registry) also runs in ./test.sh;
+# this job adds the public npm package (pi-agent-extensions) from registry.npmjs.org. No API keys.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release-1-0-rc1
+  pull_request:
+    branches:
+      - release-1-0-rc1
+
+concurrency:
+  group: pi-plugin-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pi-plugin-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build
+        run: npm run build
+
+      - name: Install and run Pi plugin samples
+        working-directory: packages/coding-agent
+        env:
+          TREK_PUBLIC_PLUGIN_SMOKE: "1"
+        run: node ../../node_modules/vitest/dist/cli.js --run test/pi-plugin-sample-install.test.ts --reporter=verbose
