@@ -1605,7 +1605,7 @@ Tag `v1.0.0-rc.11` will publish a GitHub prerelease (`--prerelease`, not `latest
 
 - [ ] Unit suite timing and an install / `trek --version` smoke on the release branch (daily CI checks out `main`).
 - [ ] E2E smoke with a mocked local server.
-- [ ] Fresh install script on a clean machine produces a working `trek --version`.
+- [x] Fresh install script on a clean machine produces a working `trek --version`. `scripts/fresh-install.sh` (source or `--binary` mode); `.github/workflows/fresh-install.yml` runs both modes in a bare `debian:bookworm-slim` container.
 - [ ] A public Pi plugin sample installs and runs.
 - [x] `assets/cheatsheet-1.0.png` matches `assets/cheatsheet.html`. Spanish: `assets/cheatsheet-1.0-es.png` / `assets/cheatsheet-es.html`. The tree still has `assets/cheatsheet-0.18.png`.
 - [x] Port the 0.20.7 blank-line `edit` anchor (`2c7c2db`) so 1.0 is not behind `v0.20.8` (shipped **rc.6**).
