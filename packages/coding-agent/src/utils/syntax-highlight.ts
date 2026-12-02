@@ -9,9 +9,27 @@ interface Hljs {
 
 let hljs: Hljs | undefined;
 
+/**
+ * Load highlight.js on first use (keeps it off the CLI cold start).
+ *
+ * The literal `require("highlight.js/lib/index.js")` must stay in the source: bundlers
+ * (`bun build --compile`, esbuild) only embed modules they can see as a plain
+ * `require("...")`/`import`. A `createRequire(import.meta.url)(...)` call is opaque to
+ * them, so standalone binaries shipped without highlight.js and crashed with
+ * "Cannot find module 'highlight.js/lib/index.js'" on the first highlighted code block.
+ * In a bundle `require` is defined; under plain Node ESM it is not, so fall back to
+ * `createRequire`, which resolves from node_modules.
+ */
+function loadHighlightJs(): Hljs & { default?: Hljs } {
+	if (typeof require === "function") {
+		return require("highlight.js/lib/index.js");
+	}
+	return createRequire(import.meta.url)("highlight.js/lib/index.js");
+}
+
 function getHljs(): Hljs {
 	if (!hljs) {
-		const required = createRequire(import.meta.url)("highlight.js/lib/index.js") as Hljs & { default?: Hljs };
+		const required = loadHighlightJs();
 		hljs = required.default ?? required;
 	}
 	return hljs;
