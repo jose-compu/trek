@@ -41,6 +41,7 @@ import {
 import { AssistantMessageEventStream } from "../utils/event-stream.ts";
 import { headersToRecord } from "../utils/headers.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
+import { getOpenAIResponsesCompat } from "./openai-responses-compat.ts";
 import { convertResponsesMessages, convertResponsesTools, processResponsesStream } from "./openai-responses-shared.ts";
 import { buildBaseOptions } from "./simple-options.ts";
 
@@ -450,7 +451,7 @@ function buildRequestBody(
 		parallel_tool_calls: true,
 	};
 
-	const supportsTemperature = model.compat?.supportsTemperature ?? !model.reasoning;
+	const { supportsTemperature } = getOpenAIResponsesCompat(model);
 	if (options?.temperature !== undefined && supportsTemperature) {
 		body.temperature = options.temperature;
 	}
