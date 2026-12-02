@@ -254,8 +254,15 @@ export function liftLocalToolText<T extends LooseToolMessage>(message: T, allowe
 		.map((part) => part.text ?? "")
 		.join("");
 	const thinking = message.content
-		.filter((part) => part.type === "thinking" && typeof part.text === "string")
-		.map((part) => part.text ?? "")
+		.filter((part) => part.type === "thinking")
+		.map((part) => {
+			const record = part as { thinking?: string; text?: string };
+			return typeof record.thinking === "string"
+				? record.thinking
+				: typeof record.text === "string"
+					? record.text
+					: "";
+		})
 		.join("");
 	const calls = parseLiftedToolCalls(text, allowed) ?? parseLiftedToolCalls(thinking, allowed);
 	if (!calls || calls.length === 0) {

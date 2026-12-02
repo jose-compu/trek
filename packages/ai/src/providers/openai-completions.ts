@@ -173,7 +173,11 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 			let hasFinishReason = false;
 			const textRepetition = new StreamRepetitionGuard();
 			const thinkingRepetition = new StreamRepetitionGuard();
-			const skipRepetitionGuard = /127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+			const localOpenAi =
+				model.provider === "local" ||
+				model.provider === "lmstudio" ||
+				/127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+			const skipRepetitionGuard = localOpenAi;
 			const assertNotRepetitive = (guard: StreamRepetitionGuard, delta: string) => {
 				if (skipRepetitionGuard) {
 					return;
@@ -420,7 +424,10 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 				throw new Error(output.errorMessage || "Provider returned an error stop reason");
 			}
 			if (!hasFinishReason) {
-				const localHost = /127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
+				const localHost =
+					model.provider === "local" ||
+					model.provider === "lmstudio" ||
+					/127\.0\.0\.1|localhost/.test(model.baseUrl ?? "");
 				const hasOutput = output.content.some((block) => {
 					if (block.type === "text") return block.text.length > 0;
 					if (block.type === "thinking") return block.thinking.length > 0;
