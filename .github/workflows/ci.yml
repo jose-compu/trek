@@ -15,8 +15,9 @@ on:
       - release-1-0-rc1
       - release-0-20
 
+# One group per ref so concurrent release-branch PRs do not cancel each other's pending runs.
 concurrency:
-  group: ci-daily
+  group: ci-${{ github.event_name == 'schedule' && 'daily' || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -82,5 +83,51 @@ jobs:
       - name: Check
         run: npm run check
 
-      - name: Test
-        run: ./test.sh
+      - name: Test (timed)
+        shell: bash
+        run: |
+          start_ms=$(date +%s%3N)
+          set +e
+          ./test.sh 2>&1 | tee test-output.log
+          status=${PIPESTATUS[0]}
+          set -e
+          elapsed_ms=$(( $(date +%s%3N) - start_ms ))
+          wall="$(( elapsed_ms / 1000 )).$(printf '%03d' $(( elapsed_ms % 1000 )))"
+          node scripts/test-timing.mjs test-output.log "$wall" --json unit-suite-timing.json >> "$GITHUB_STEP_SUMMARY" \
+            || echo "::warning::Could not parse unit-suite timing"
+          exit "$status"
+
+      - name: Upload unit-suite timing
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-suite-timing
+          path: |
+            unit-suite-timing.json
+            test-output.log
+          if-no-files-found: warn
+
+  # Release branches only (push / PR / manual): pack the workspaces, install the
+  # tarballs outside the repo with an empty HOME, and check `trek --version`.
+  install-version-smoke:
+    needs: recent-changes
+    if: needs.recent-changes.outputs.run == 'true' && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build
+        run: npm run build
+
+      - name: Install packed CLI and check trek --version
+        run: node scripts/install-smoke.mjs --out "$RUNNER_TEMP/trek-install-smoke"
