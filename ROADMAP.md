@@ -1612,7 +1612,7 @@ GitHub prereleases (`--prerelease --latest=false`, six archive assets) exist for
 
 - [x] Unit suite timing and an install / `trek --version` smoke on the release branch (daily CI checks out `main`). `ci.yml` writes per-workspace `./test.sh` timing to the job summary and the `unit-suite-timing` artifact; `install-version-smoke` packs the workspaces, installs the tarballs outside the repo, and checks `trek --version` (`scripts/install-smoke.mjs`).
 - [x] E2E smoke with a mocked local server. `packages/coding-agent/test/e2e-mock-local-server.test.ts` spawns the CLI against an in-process OpenAI-compatible SSE server on 127.0.0.1 (print-mode `write` tool round-trip and `--mode json`). No API keys.
-- [ ] Fresh install script on a clean machine produces a working `trek --version`.
+- [x] Fresh install script on a clean machine produces a working `trek --version`. `scripts/fresh-install.sh` (source or `--binary` mode); `.github/workflows/fresh-install.yml` runs both modes in a bare `debian:bookworm-slim` container.
 - [ ] A public Pi plugin sample installs and runs.
 - [x] `assets/cheatsheet-1.0.png` matches `assets/cheatsheet.html`. Spanish: `assets/cheatsheet-1.0-es.png` / `assets/cheatsheet-es.html`. The tree still has `assets/cheatsheet-0.18.png`.
 - [x] Port the 0.20.7 blank-line `edit` anchor (`2c7c2db`) so 1.0 is not behind `v0.20.8` (shipped **rc.6**).
