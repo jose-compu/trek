@@ -108,4 +108,36 @@ export default function(pi: ExtensionAPI) {
 		expect(errors).toEqual([]);
 		expect(extensions.some((extension) => extension.commands.has("pi-package-probe"))).toBe(true);
 	});
+
+	// pi-agent-extensions (public on npm) imports these. A prefix-matched package alias turned
+	// them into `.../dist/index.js/<subpath>` and the extension failed to load.
+	it("resolves Pi subpath imports (pi-ai/compat, pi-tui/terminal-image) and the coding-agent value API", async () => {
+		const extDir = join(agentDir, "extensions", "pi-subpath-plugin");
+		mkdirSync(extDir, { recursive: true });
+		writeFileSync(
+			join(extDir, "index.ts"),
+			`
+import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { complete, StringEnum } from "@earendil-works/pi-ai/compat";
+import { getCapabilities } from "@earendil-works/pi-tui/terminal-image";
+import { StringEnum as LegacyStringEnum } from "@mariozechner/pi-ai/compat";
+
+export default function(pi: ExtensionAPI) {
+	const ok = [getAgentDir, complete, StringEnum, getCapabilities, LegacyStringEnum].every((v) => typeof v === "function");
+	pi.registerCommand(ok ? "pi-subpath-ok" : "pi-subpath-broken", {
+		description: "Pi subpath import probe",
+		handler: async () => {},
+	});
+}
+`,
+		);
+
+		const settingsManager = SettingsManager.create(tempDir, agentDir);
+		const resourceLoader = new DefaultResourceLoader({ cwd: tempDir, agentDir, settingsManager });
+		await resourceLoader.reload();
+
+		const { extensions, errors } = resourceLoader.getExtensions();
+		expect(errors).toEqual([]);
+		expect(extensions.some((extension) => extension.commands.has("pi-subpath-ok"))).toBe(true);
+	});
 });
