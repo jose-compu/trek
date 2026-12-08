@@ -1611,7 +1611,7 @@ GitHub prereleases (`--prerelease --latest=false`, six archive assets) exist for
 #### Still required before the final `v1.0.0` tag
 
 - [x] Unit suite timing and an install / `trek --version` smoke on the release branch (daily CI checks out `main`). `ci.yml` writes per-workspace `./test.sh` timing to the job summary and the `unit-suite-timing` artifact; `install-version-smoke` packs the workspaces, installs the tarballs outside the repo, and checks `trek --version` (`scripts/install-smoke.mjs`).
-- [ ] E2E smoke with a mocked local server.
+- [x] E2E smoke with a mocked local server. `packages/coding-agent/test/e2e-mock-local-server.test.ts` spawns the CLI against an in-process OpenAI-compatible SSE server on 127.0.0.1 (print-mode `write` tool round-trip and `--mode json`). No API keys.
 - [ ] Fresh install script on a clean machine produces a working `trek --version`.
 - [ ] A public Pi plugin sample installs and runs.
 - [x] `assets/cheatsheet-1.0.png` matches `assets/cheatsheet.html`. Spanish: `assets/cheatsheet-1.0-es.png` / `assets/cheatsheet-es.html`. The tree still has `assets/cheatsheet-0.18.png`.
