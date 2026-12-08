@@ -27,6 +27,7 @@ import { sanitizeSurrogates } from "../utils/sanitize-unicode.ts";
 import {
 	convertMessages,
 	convertTools,
+	type GoogleThinkingLevel,
 	isGemini3FlashModelId,
 	isGemini3ProModelId,
 	isThinkingPart,
@@ -35,7 +36,6 @@ import {
 	resolveGoogleDisabledThinkingLevel,
 	resolveGoogleThinkingLevel,
 	retainThoughtSignature,
-	type GoogleThinkingLevel,
 } from "./google-shared.ts";
 import { buildBaseOptions } from "./simple-options.ts";
 

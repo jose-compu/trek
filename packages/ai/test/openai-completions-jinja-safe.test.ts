@@ -84,10 +84,7 @@ describe("openai-completions jinja-safe replay (LM Studio)", () => {
 			timestamp: 2,
 		};
 		const context: Context = {
-			messages: [
-				{ role: "user", content: "fix calculator", timestamp: 1 },
-				assistant,
-			],
+			messages: [{ role: "user", content: "fix calculator", timestamp: 1 }, assistant],
 		};
 
 		const messages = convertMessages(lmStudioModel(), context, jinjaCompat);
@@ -133,11 +130,7 @@ describe("openai-completions jinja-safe replay (LM Studio)", () => {
 			timestamp: 2,
 		};
 		const context: Context = {
-			messages: [
-				{ role: "user", content: "read file", timestamp: 1 },
-				assistant,
-				toolResult,
-			],
+			messages: [{ role: "user", content: "read file", timestamp: 1 }, assistant, toolResult],
 		};
 
 		const messages = convertMessages(lmStudioModel(), context, jinjaCompat);

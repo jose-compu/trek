@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getModel } from "../src/models.ts";
-import { mapOpenAIResponsesReasoningEffort } from "../src/providers/openai-responses-reasoning.ts";
 import { streamOpenAIResponses } from "../src/providers/openai-responses.ts";
+import { mapOpenAIResponsesReasoningEffort } from "../src/providers/openai-responses-reasoning.ts";
 
 describe("OpenAI Responses reasoning effort", () => {
 	afterEach(() => {

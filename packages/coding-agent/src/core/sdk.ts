@@ -16,11 +16,7 @@ import { mergeProviderAttributionHeaders } from "./provider-attribution.ts";
 import { REFLECTIVE_META_TOOL_NAMES } from "./reflective-loop/meta-tools.ts";
 import type { ResourceLoader } from "./resource-loader.ts";
 import { DefaultResourceLoader } from "./resource-loader.ts";
-import {
-	LMSTUDIO_PROVIDER,
-	LOCAL_LLAMA_PROVIDER,
-	localProviderTimeoutMs,
-} from "./runtime/local-model.ts";
+import { LMSTUDIO_PROVIDER, LOCAL_LLAMA_PROVIDER, localProviderTimeoutMs } from "./runtime/local-model.ts";
 import { liftLocalToolText, localSuiteToolChoice, nudgeLocalWorkMessages } from "./runtime/local-work.ts";
 import { applyShortTraceContext, applyShortTraceOptions } from "./runtime/short-trace.ts";
 import { sessionThinkingPin, skipShortTraceCap } from "./runtime/thinking-brief.ts";
@@ -340,12 +336,10 @@ export async function createAgentSession(options: CreateAgentSessionOptions = {}
 			const effectiveTimeoutMs = httpIdleTimeoutMs === 0 ? 2147483647 : httpIdleTimeoutMs;
 			const local = model.provider === LOCAL_LLAMA_PROVIDER || model.provider === LMSTUDIO_PROVIDER;
 			const localTimeoutMs = local ? localProviderTimeoutMs(model.provider) : undefined;
-			const timeoutMs = localTimeoutMs ?? (options?.timeoutMs ?? providerRetrySettings.timeoutMs ?? effectiveTimeoutMs);
+			const timeoutMs =
+				localTimeoutMs ?? options?.timeoutMs ?? providerRetrySettings.timeoutMs ?? effectiveTimeoutMs;
 			const signal = local
-				? AbortSignal.any([
-						...(options?.signal ? [options.signal] : []),
-						AbortSignal.timeout(localTimeoutMs!),
-					])
+				? AbortSignal.any([...(options?.signal ? [options.signal] : []), AbortSignal.timeout(localTimeoutMs!)])
 				: options?.signal;
 			const websocketConnectTimeoutMs =
 				options?.websocketConnectTimeoutMs ?? settingsManager.getWebSocketConnectTimeoutMs();
