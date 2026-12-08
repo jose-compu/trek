@@ -1,10 +1,27 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.20`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.21`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.21] - 2026-12-08
+
+### Added
+
+- CI on the release branch times each `./test.sh` workspace (job summary plus a `unit-suite-timing` artifact) and runs an install smoke: it packs the workspaces, installs them outside the repo and checks `trek --version` (`scripts/install-smoke.mjs`).
+- E2E smoke test that runs the CLI against a mocked OpenAI-compatible model server on 127.0.0.1, with no API keys (`packages/coding-agent/test/e2e-mock-local-server.test.ts`).
+- `scripts/fresh-install.sh` installs Trek on a clean machine from source or from a release archive; a CI job runs it in a bare `debian:bookworm-slim` container.
+- Pi plugin sample test: `trek install npm:` installs a sample extension and a mocked-model run calls its tool; a CI job also installs the public `pi-agent-extensions` package.
+
+### Fixed
+
+- Pi extensions that import `@earendil-works/pi-ai/compat` or `@earendil-works/pi-tui/terminal-image` (and the `@mariozechner` names) load again instead of failing with `Cannot find module '.../dist/index.js/terminal-image'`.
+
+### Changed
+
+- README and ROADMAP synced to rc.21 and the current list of prereleases with binaries.
 
 ## [1.0.0-rc.20] - 2026-12-02
 

@@ -12,7 +12,7 @@
 #   ./scripts/fresh-install.sh --source .          # install this checkout
 #
 # Binary mode: download the GitHub release archive for this platform instead.
-#   ./scripts/fresh-install.sh --binary v1.0.0-rc.14
+#   ./scripts/fresh-install.sh --binary v1.0.0-rc.21
 #
 # Options:
 #   --ref <ref>           Git branch/tag to clone (default: release-1-0-rc1)
