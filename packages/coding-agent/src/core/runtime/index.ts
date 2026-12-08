@@ -192,13 +192,13 @@ export {
 } from "./layer-verifier.ts";
 export { localLlamaChatModel } from "./local-llama-model.ts";
 export {
+	DEFAULT_LMSTUDIO_TIMEOUT_MS,
 	LMSTUDIO_PROVIDER,
 	LOCAL_LLAMA_PROVIDER,
-	DEFAULT_LMSTUDIO_TIMEOUT_MS,
 	LOCAL_LLAMA_TIMEOUT_MS,
+	lmStudioChatModel,
 	lmStudioTimeoutMs,
 	localProviderTimeoutMs,
-	lmStudioChatModel,
 } from "./local-model.ts";
 export {
 	LOCAL_SUITE_WORK_SECTION,

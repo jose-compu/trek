@@ -31,12 +31,9 @@ import type {
 } from "../types.ts";
 import { AssistantMessageEventStream } from "../utils/event-stream.ts";
 import { headersToRecord } from "../utils/headers.ts";
+import { jinjaSafeToolCallArgumentsString, jinjaSafeToolResultContent } from "../utils/jinja-safe-tool-replay.ts";
 import { parseStreamingJson } from "../utils/json-parse.ts";
 import { sanitizeJsonValue, sanitizeProviderText } from "../utils/sanitize-unicode.ts";
-import {
-	jinjaSafeToolCallArgumentsString,
-	jinjaSafeToolResultContent,
-} from "../utils/jinja-safe-tool-replay.ts";
 import { REPETITIVE_STREAM_ERROR, StreamRepetitionGuard } from "../utils/stream-repetition.ts";
 import { trekEnv } from "../utils/trek-env.ts";
 import { isCloudflareProvider, resolveCloudflareBaseUrl } from "./cloudflare.ts";
@@ -191,9 +188,7 @@ export const streamOpenAICompletions: StreamFunction<"openai-completions", OpenA
 			const textRepetition = new StreamRepetitionGuard();
 			const thinkingRepetition = new StreamRepetitionGuard();
 			const localOpenAi =
-				model.provider === "local" ||
-				model.provider === "lmstudio" ||
-				isLoopbackOpenAiBaseUrl(model.baseUrl ?? "");
+				model.provider === "local" || model.provider === "lmstudio" || isLoopbackOpenAiBaseUrl(model.baseUrl ?? "");
 			const skipRepetitionGuard = localOpenAi;
 			const assertNotRepetitive = (guard: StreamRepetitionGuard, delta: string) => {
 				if (skipRepetitionGuard) {
@@ -957,9 +952,7 @@ export function convertMessages(
 			if (compat.requiresJinjaSafeToolReplay) {
 				const parts: string[] = [];
 				if (nonEmptyThinkingBlocks.length > 0) {
-					parts.push(
-						nonEmptyThinkingBlocks.map((block) => sanitizeProviderText(block.thinking)).join("\n\n"),
-					);
+					parts.push(nonEmptyThinkingBlocks.map((block) => sanitizeProviderText(block.thinking)).join("\n\n"));
 				}
 				if (assistantText.length > 0) {
 					parts.push(assistantText);
@@ -1042,9 +1035,7 @@ export function convertMessages(
 				const rawToolText = sanitizeProviderText(hasText ? textResult : "(see attached image)");
 				const toolResultMsg: ChatCompletionToolMessageParam = {
 					role: "tool",
-					content: compat.requiresJinjaSafeToolReplay
-						? jinjaSafeToolResultContent(rawToolText)
-						: rawToolText,
+					content: compat.requiresJinjaSafeToolReplay ? jinjaSafeToolResultContent(rawToolText) : rawToolText,
 					tool_call_id: toolMsg.toolCallId,
 				};
 				if (compat.requiresToolResultName && toolMsg.toolName) {
@@ -1249,8 +1240,7 @@ function detectCompat(model: Model<"openai-completions">): ResolvedOpenAIComplet
 
 	const isGrok = provider === "xai" || baseUrl.includes("api.x.ai");
 	const isDeepSeek = provider === "deepseek" || baseUrl.includes("deepseek.com");
-	const isLocalLm =
-		provider === "lmstudio" || provider === "local" || isLoopbackOpenAiBaseUrl(baseUrl);
+	const isLocalLm = provider === "lmstudio" || provider === "local" || isLoopbackOpenAiBaseUrl(baseUrl);
 	const isOpenRouterDeveloperRoleModel =
 		isOpenRouter && (model.id.startsWith("anthropic/") || model.id.startsWith("openai/"));
 	const cacheControlFormat = provider === "openrouter" && model.id.startsWith("anthropic/") ? "anthropic" : undefined;
@@ -1324,7 +1314,6 @@ function getCompat(model: Model<"openai-completions">): ResolvedOpenAICompletion
 		cacheControlFormat: model.compat.cacheControlFormat ?? detected.cacheControlFormat,
 		sendSessionAffinityHeaders: model.compat.sendSessionAffinityHeaders ?? detected.sendSessionAffinityHeaders,
 		supportsLongCacheRetention: model.compat.supportsLongCacheRetention ?? detected.supportsLongCacheRetention,
-		requiresJinjaSafeToolReplay:
-			model.compat.requiresJinjaSafeToolReplay ?? detected.requiresJinjaSafeToolReplay,
+		requiresJinjaSafeToolReplay: model.compat.requiresJinjaSafeToolReplay ?? detected.requiresJinjaSafeToolReplay,
 	};
 }

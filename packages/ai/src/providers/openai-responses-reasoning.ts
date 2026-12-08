@@ -1,13 +1,7 @@
 import type { ModelThinkingLevel } from "../types.ts";
 
 /** Values accepted by OpenAI Responses `reasoning.effort` (GPT-5.x rejects `minimal`). */
-export const OPENAI_RESPONSES_REASONING_EFFORTS = new Set([
-	"none",
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-]);
+export const OPENAI_RESPONSES_REASONING_EFFORTS = new Set(["none", "low", "medium", "high", "xhigh"]);
 
 /**
  * Map Trek thinking levels to an OpenAI Responses reasoning effort string.
