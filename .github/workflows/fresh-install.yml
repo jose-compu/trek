@@ -29,16 +29,47 @@ jobs:
           # Build this checkout from source; the script downloads Node.js itself.
           - mode: source
             args: --source /src
-          # Newest GitHub prerelease that has release assets.
+          # Release archive; the tag is resolved below (no pinned RC that goes stale).
           - mode: binary
-            args: --binary v1.0.0-rc.14
+            args: --binary
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Binary mode: use this checkout's version (packages/coding-agent) when its GitHub
+      # release exists and has assets; otherwise the newest published v1.0.0-rc.* release
+      # with assets. A version bump lands before its tag is published, so the fallback
+      # keeps pull requests green.
+      - name: Resolve release tag for binary mode
+        if: matrix.mode == 'binary'
+        id: binary
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          has_assets() {
+            local count
+            count="$(gh release view "$1" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets | length' 2>/dev/null || echo 0)"
+            [[ "$count" =~ ^[0-9]+$ ]] && (( count > 0 ))
+          }
+          repo_tag="v$(node -p "require('./packages/coding-agent/package.json').version")"
+          tag=""
+          if [[ "$repo_tag" =~ ^v1\.0\.0-rc\.[0-9]+$ ]] && has_assets "$repo_tag"; then
+            tag="$repo_tag"
+          else
+            while read -r candidate; do
+              if has_assets "$candidate"; then tag="$candidate"; break; fi
+            done < <(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft \
+              --jq '[.[] | select(.isDraft | not) | .tagName | select(test("^v1\\.0\\.0-rc\\.[0-9]+$"))]
+                    | sort_by(capture("rc\\.(?<n>[0-9]+)$").n | tonumber) | reverse | .[]')
+          fi
+          [[ -n "$tag" ]] || { echo "::error::No published v1.0.0-rc.* release with assets found"; exit 1; }
+          echo "Binary mode will install $tag (checkout version: $repo_tag)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Run fresh-install.sh in a clean container
         env:
-          INSTALL_ARGS: ${{ matrix.args }}
+          INSTALL_ARGS: ${{ matrix.args }}${{ matrix.mode == 'binary' && format(' {0}', steps.binary.outputs.tag) || '' }}
         run: |
           docker run --rm -e INSTALL_ARGS -v "$PWD:/src:ro" debian:bookworm-slim bash -euo pipefail -c '
             apt-get update -qq
