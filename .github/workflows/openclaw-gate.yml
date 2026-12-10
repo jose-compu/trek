@@ -1,9 +1,10 @@
 name: OpenClaw Gate
 
+# Issues only. The pull_request_target trigger was removed: GitHub now blocks
+# pull_request_target on public repositories unless an Actions policy allows it,
+# so every PR run ended in startup_failure without doing anything.
 on:
   issues:
-    types: [opened]
-  pull_request_target:
     types: [opened]
 
 jobs:
@@ -15,7 +16,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Check contributor
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             const isPR = !!context.payload.pull_request;

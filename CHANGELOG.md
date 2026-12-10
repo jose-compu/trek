@@ -1,10 +1,24 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.22`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.23`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.23] - 2026-12-10
+
+### Changed
+
+- CI is faster ([#348](https://github.com/jose-compu/trek/issues/348)). Pull requests, the merge queue and pushes to `release-1-0-rc1`/`main` run only the workspaces affected by the diff, using the same planner as the pre-commit hook (`scripts/affected-tests.mjs`). Lockfiles, shrinkwrap, toolchain files, `.github/`, `.husky/`, `test.sh`, `scripts/` and other shared root files force the full suite, and docs-only diffs skip build and tests. The coding-agent suite runs in two parallel shards, build/check runs in its own job, and the LogosDB native build is cached.
+- A daily workflow (`daily-full.yml`) runs the full suite on `release-1-0-rc1` only when the branch moved since its last green daily run; `workflow_dispatch` on CI gives a manual full run.
+- `ci-ok` is the single gate job for CI. Every action in the workflows is pinned to a full commit SHA.
+- The pre-commit hook strips git hook variables (`GIT_DIR`, `GIT_INDEX_FILE`, ...) before tests run, and `TREK_FULL_TESTS=1` forces the full suite (`TREK_FULL_TEST=1` still works).
+- README and ROADMAP synced to rc.23.
+
+### Removed
+
+- PR Gate workflow and the pull request trigger of OpenClaw Gate. GitHub now blocks `pull_request_target` on public repositories by default, so both ended in `startup_failure` on every PR without running.
 
 ## [1.0.0-rc.22] - 2026-12-10
 

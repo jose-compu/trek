@@ -1,12 +1,23 @@
 #!/usr/bin/env node
 
 /**
- * Pre-commit test planner: run only workspaces whose source or reverse-deps
- * are in the staged set. Docs-only commits skip. Root lockfile / test runner
- * changes run the full suite. TREK_FULL_TEST=1 forces the full suite.
+ * Affected-test planner shared by the pre-commit hook and CI.
+ *
+ * Runs only workspaces whose source or reverse-deps changed. Docs-only changes
+ * skip. Global files (lockfiles, toolchain, CI config, test runner, scripts,
+ * shared root files) run the full suite. TREK_FULL_TESTS=1 (or the older
+ * TREK_FULL_TEST=1) forces the full suite.
+ *
+ * Changed files come from, in order: CLI args, TREK_AFFECTED_FILES (newline
+ * separated), `--base <rev>` / TREK_AFFECTED_BASE (diff from the merge base of
+ * <rev> and HEAD; an unknown rev runs the full suite), or the staged set.
+ *
+ * TREK_TEST_SHARD=i/n splits whole-package vitest runs across CI jobs; the
+ * small suites and explicit test-file runs only run on shard 1.
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
+import { appendFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -36,7 +47,7 @@ function isSkipFile(file) {
 	if (SKIP_RE.test(file)) {
 		return true;
 	}
-	if (file.startsWith(".github/") || file === "LICENSE" || file.startsWith("LICENSE.")) {
+	if (file === "LICENSE" || file.startsWith("LICENSE.")) {
 		return true;
 	}
 	return false;
@@ -46,7 +57,10 @@ function isFullTrigger(file) {
 	if (file === "package.json" || file === "package-lock.json" || file === "test.sh") {
 		return true;
 	}
-	if (file.startsWith(".husky/")) {
+	if (file.startsWith(".husky/") || file.startsWith(".github/")) {
+		return true;
+	}
+	if (/(?:^|\/)(?:npm-shrinkwrap\.json|\.nvmrc|\.node-version|\.npmrc|\.tool-versions)$/.test(file)) {
 		return true;
 	}
 	if (/^(?:biome\.jsonc?|tsconfig(?:\.\w+)?\.json)$/.test(file)) {
@@ -136,7 +150,7 @@ export function planAffectedTests(files) {
 		}
 		direct.set(workspace.dir, bucket);
 	}
-	if (unknown.length > 0 && direct.size === 0) {
+	if (unknown.length > 0) {
 		return { kind: "full", reason: unknown[0], runs: [] };
 	}
 
@@ -174,7 +188,7 @@ export function planAffectedTests(files) {
 }
 
 function gitStagedFiles() {
-	return execFileSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR"], {
+	return execFileSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMRD"], {
 		encoding: "utf8",
 		cwd: ROOT,
 	})
@@ -183,27 +197,107 @@ function gitStagedFiles() {
 		.filter(Boolean);
 }
 
+/**
+ * Git exports these to hooks (GIT_DIR in worktrees, GIT_INDEX_FILE always).
+ * Tests that create temporary repos must not inherit them, or they write into
+ * the real repository.
+ */
+const GIT_HOOK_ENV = [
+	"GIT_DIR",
+	"GIT_WORK_TREE",
+	"GIT_INDEX_FILE",
+	"GIT_COMMON_DIR",
+	"GIT_OBJECT_DIRECTORY",
+	"GIT_ALTERNATE_OBJECT_DIRECTORIES",
+	"GIT_PREFIX",
+];
+
+export function testEnv(env = process.env) {
+	const out = { ...env };
+	for (const key of GIT_HOOK_ENV) {
+		delete out[key];
+	}
+	return out;
+}
+
+/** Parse "i/n" into { index, count }, or undefined when unset or invalid. */
+export function parseShard(value) {
+	const match = /^(\d+)\/(\d+)$/.exec(value ?? "");
+	if (!match) {
+		return undefined;
+	}
+	const index = Number(match[1]);
+	const count = Number(match[2]);
+	if (count < 1 || index < 1 || index > count) {
+		return undefined;
+	}
+	return { index, count };
+}
+
 function run(command, args, cwd = ROOT) {
 	console.log(`$ ${command} ${args.join(" ")}`);
-	const result = spawnSync(command, args, { cwd, stdio: "inherit", env: process.env });
+	const result = spawnSync(command, args, { cwd, stdio: "inherit", env: testEnv() });
 	if (result.status !== 0) {
 		process.exit(result.status ?? 1);
 	}
 	return result;
 }
 
-function runWorkspace(runSpec) {
+/** Workspaces big enough to split across CI shards. */
+const SHARDED = new Set(["coding-agent"]);
+
+function runWorkspace(runSpec, shard) {
 	const cwd = join(ROOT, "packages", runSpec.dir);
 	const workspace = WORKSPACES.find((item) => item.dir === runSpec.dir);
-	if (runSpec.mode === "files" && runSpec.files.length > 0) {
-		run("npx", ["vitest", "--run", "--reporter=verbose", ...runSpec.files], cwd);
+	const split = shard && shard.count > 1 && runSpec.mode === "all" && SHARDED.has(runSpec.dir);
+	if (shard && shard.count > 1 && !split && shard.index !== 1) {
+		console.log(`Skipping ${runSpec.name} on shard ${shard.index}/${shard.count} (runs on shard 1).`);
+		return;
+	}
+	if (runSpec.mode === "files") {
+		// Deleted test files have nothing left to run.
+		const files = runSpec.files.filter((file) => existsSync(join(cwd, file)));
+		if (files.length === 0) {
+			console.log(`No remaining ${runSpec.name} test files to run.`);
+			return;
+		}
+		run("npx", ["vitest", "--run", "--reporter=verbose", ...files], cwd);
 		return;
 	}
 	if (workspace?.runner === "vitest") {
-		run("npm", ["test", "-w", runSpec.name, "--if-present", "--", "--reporter=verbose"]);
+		const extra = split ? [`--shard=${shard.index}/${shard.count}`] : [];
+		run("npm", ["test", "-w", runSpec.name, "--if-present", "--", "--reporter=verbose", ...extra]);
 		return;
 	}
 	run("npm", ["test", "-w", runSpec.name, "--if-present"]);
+}
+
+/** Every workspace, plus the planner's own tests (shard 1 only). */
+function runFull(shard) {
+	for (const workspace of WORKSPACES) {
+		runWorkspace({ dir: workspace.dir, name: workspace.name, mode: "all", files: [], reason: "full" }, shard);
+	}
+	if (!shard || shard.index === 1) {
+		run("node", ["--test", "scripts/affected-tests.test.mjs"]);
+	}
+}
+
+/** Files changed between the merge base of `base` and HEAD, or undefined if `base` is unknown. */
+export function changedSince(base, cwd = ROOT) {
+	const git = (args) => execFileSync("git", args, { encoding: "utf8", cwd, env: testEnv(), stdio: ["ignore", "pipe", "ignore"] });
+	try {
+		if (!base || /^0+$/.test(base)) {
+			return undefined;
+		}
+		git(["cat-file", "-e", `${base}^{commit}`]);
+		const mergeBase = git(["merge-base", base, "HEAD"]).trim();
+		return git(["diff", "--name-only", mergeBase, "HEAD"])
+			.split("\n")
+			.map((line) => line.trim())
+			.filter(Boolean);
+	} catch {
+		return undefined;
+	}
 }
 
 function printPlan(plan) {
@@ -228,45 +322,63 @@ function printPlan(plan) {
 	console.log(`Affected tests: ${parts.join("; ")}`);
 }
 
+function isTruthy(value) {
+	return value === "1" || value === "true";
+}
+
+/** Resolve the plan from argv and env without running anything. */
+export function resolvePlan(argv, env = process.env) {
+	if (argv.includes("--full") || isTruthy(env.TREK_FULL_TESTS) || isTruthy(env.TREK_FULL_TEST)) {
+		return { kind: "full", reason: "forced full run", runs: [] };
+	}
+	const baseIndex = argv.indexOf("--base");
+	const base = baseIndex >= 0 ? argv[baseIndex + 1] : env.TREK_AFFECTED_BASE;
+	const rest = argv.filter((arg, index) => !arg.startsWith("--") && (baseIndex < 0 || index !== baseIndex + 1));
+	let files;
+	if (rest.length > 0) {
+		files = rest;
+	} else if (env.TREK_AFFECTED_FILES) {
+		files = env.TREK_AFFECTED_FILES.split("\n");
+	} else if (base) {
+		files = changedSince(base);
+		if (!files) {
+			return { kind: "full", reason: `base ${base} not reachable`, runs: [] };
+		}
+	} else {
+		files = gitStagedFiles();
+	}
+	return planAffectedTests(files);
+}
+
 function main() {
 	const argv = process.argv.slice(2);
 	const printOnly = argv.includes("--print");
-	const rest = argv.filter((arg) => arg !== "--print");
-	if (process.env.TREK_FULL_TEST === "1" || process.env.TREK_FULL_TEST === "true") {
-		const plan = { kind: "full", reason: "TREK_FULL_TEST", runs: [] };
-		printPlan(plan);
-		if (printOnly) {
-			console.log(JSON.stringify(plan, null, "\t"));
-			return;
-		}
-		run("npm", ["test"]);
-		return;
-	}
-	const files =
-		rest.length > 0
-			? rest
-			: process.env.TREK_AFFECTED_FILES
-				? process.env.TREK_AFFECTED_FILES.split("\n")
-				: gitStagedFiles();
-	const plan = planAffectedTests(files);
+	const plan = resolvePlan(argv);
 	printPlan(plan);
+	const outIndex = argv.indexOf("--github-output");
+	if (outIndex >= 0 && process.env.GITHUB_OUTPUT) {
+		appendFileSync(process.env.GITHUB_OUTPUT, `kind=${plan.kind}\nreason=${plan.reason.replace(/\n/g, " ")}\n`);
+	}
 	if (printOnly) {
 		console.log(JSON.stringify(plan, null, "\t"));
 		return;
 	}
+	const shard = parseShard(process.env.TREK_TEST_SHARD);
 	if (plan.kind === "skip") {
 		return;
 	}
 	if (plan.kind === "full") {
-		run("npm", ["test"]);
+		runFull(shard);
 		return;
 	}
 	if (plan.kind === "self") {
-		run("node", ["--test", "scripts/affected-tests.test.mjs"]);
+		if (!shard || shard.index === 1) {
+			run("node", ["--test", "scripts/affected-tests.test.mjs"]);
+		}
 		return;
 	}
 	for (const item of plan.runs) {
-		runWorkspace(item);
+		runWorkspace(item, shard);
 	}
 }
 

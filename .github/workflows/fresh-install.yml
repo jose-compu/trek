@@ -34,7 +34,7 @@ jobs:
             args: --binary
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Binary mode: use this checkout's version (packages/coding-agent) when its GitHub
       # release exists and has assets; otherwise the newest published v1.0.0-rc.* release

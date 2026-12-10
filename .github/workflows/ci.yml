@@ -1,81 +1,100 @@
 name: CI
 
-# Local Husky hooks (check + affected tests on commit, build on push) replace per-PR CI on main.
-# Daily: 05:00 UTC when main moved in the last 24h. Release branches: full CI on every push/PR.
+# Three layers:
+#   - pull_request / merge_group / push: only the workspaces affected by the diff
+#     (scripts/affected-tests.mjs, the same planner as the pre-commit hook).
+#     Lockfiles, toolchain files, .github/, test.sh, scripts/ and other shared
+#     root files force the full suite. Docs-only diffs skip build and tests.
+#   - Daily full suite: .github/workflows/daily-full.yml (only when the branch
+#     moved since its last green daily run).
+#   - workflow_dispatch here: manual full run on the chosen ref.
+# `ci-ok` is the single gate job; make it the only required check.
+#
+# No workflow-level `paths:` filters: skipped required checks stay "Pending".
+# Third-party actions are pinned to commit SHAs.
 on:
-  schedule:
-    - cron: "0 5 * * *" # 05:00 UTC (06:00 CET / 07:00 CEST)
   workflow_dispatch:
   push:
     branches:
+      - main
       - release-1-0-rc1
       - release-0-20
   pull_request:
     branches:
+      - main
       - release-1-0-rc1
       - release-0-20
+  merge_group:
 
-# One group per ref so concurrent release-branch PRs do not cancel each other's pending runs.
 concurrency:
-  group: ci-${{ github.event_name == 'schedule' && 'daily' || github.ref }}
-  cancel-in-progress: false
+  group: ci-${{ github.ref }}
+  # New commits on a PR supersede the old run; branch pushes always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  recent-changes:
+  plan:
     runs-on: ubuntu-latest
     outputs:
-      run: ${{ steps.gate.outputs.run }}
+      kind: ${{ steps.plan.outputs.kind }}
+      full: ${{ steps.plan.outputs.full }}
+      base: ${{ steps.plan.outputs.base }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'refs/heads/main' }}
 
-      - name: Run only after commits in the last 24 hours
-        id: gate
+      - name: Plan affected tests
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if git log --since="24 hours ago" --pretty=%H | grep -q .; then
-            echo "Commits in the last 24 hours:"
-            git log --since="24 hours ago" --oneline
-            echo "run=true" >> "$GITHUB_OUTPUT"
+          case "$EVENT" in
+            pull_request) base="$PR_BASE" ;;
+            merge_group) base="$QUEUE_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          if [ -z "$base" ]; then
+            # workflow_dispatch: manual full run.
+            node scripts/affected-tests.mjs --print --full --github-output > plan.txt
           else
-            echo "No commits on main in the last 24 hours; skipping CI."
-            echo "run=false" >> "$GITHUB_OUTPUT"
+            # An all-zero or unreachable base (new branch, force push) plans a full run.
+            node scripts/affected-tests.mjs --print --base "$base" --github-output > plan.txt
           fi
+          head -n 1 plan.txt
+          if grep -q '^kind=full$' "$GITHUB_OUTPUT"; then echo "full=1" >> "$GITHUB_OUTPUT"; else echo "full=0" >> "$GITHUB_OUTPUT"; fi
+          {
+            echo "### Test plan"
+            echo
+            echo '```'
+            cat plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
-  build-check-test:
-    needs: recent-changes
-    if: needs.recent-changes.outputs.run == 'true'
+  build-check:
+    needs: plan
+    if: needs.plan.outputs.kind != 'skip'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev fd-find ripgrep
-          sudo ln -s $(which fdfind) /usr/local/bin/fd
-
       - name: Install dependencies
         run: npm ci --ignore-scripts
-
-      - name: Install LogosDB native binding
-        run: npm rebuild logosdb
 
       - name: Build
         run: npm run build
@@ -83,12 +102,69 @@ jobs:
       - name: Check
         run: npm run check
 
+  # The coding-agent suite dominates test time, so it is split across two jobs.
+  # Small suites and explicit test-file runs execute on shard 1 only.
+  test:
+    needs: plan
+    if: needs.plan.outputs.kind != 'skip'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fd-find ripgrep
+          sudo ln -sf "$(which fdfind)" /usr/local/bin/fd
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: LogosDB version
+        id: logosdb
+        run: echo "version=$(node -p "require('./packages/coding-agent/package.json').dependencies.logosdb")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore LogosDB native binding
+        id: logosdb-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: packages/coding-agent/node_modules/logosdb/build
+          key: logosdb-${{ runner.os }}-${{ runner.arch }}-node22-${{ steps.logosdb.outputs.version }}
+
+      - name: Install LogosDB native binding
+        if: steps.logosdb-cache.outputs.cache-hit != 'true'
+        run: npm rebuild logosdb
+
+      - name: Build
+        run: npm run build
+
       - name: Test (timed)
         shell: bash
+        env:
+          TREK_TEST_SHARD: ${{ matrix.shard }}/2
+          TREK_AFFECTED_BASE: ${{ needs.plan.outputs.base }}
+          FULL: ${{ needs.plan.outputs.full }}
         run: |
           start_ms=$(date +%s%3N)
           set +e
-          ./test.sh 2>&1 | tee test-output.log
+          if [ "$FULL" = "1" ]; then
+            ./test.sh 2>&1 | tee test-output.log
+          else
+            ./test.sh --affected 2>&1 | tee test-output.log
+          fi
           status=${PIPESTATUS[0]}
           set -e
           elapsed_ms=$(( $(date +%s%3N) - start_ms ))
@@ -99,26 +175,26 @@ jobs:
 
       - name: Upload unit-suite timing
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: unit-suite-timing
+          name: unit-suite-timing-${{ matrix.shard }}
           path: |
             unit-suite-timing.json
             test-output.log
           if-no-files-found: warn
 
-  # Release branches only (push / PR / manual): pack the workspaces, install the
-  # tarballs outside the repo with an empty HOME, and check `trek --version`.
+  # Pack the workspaces, install the tarballs outside the repo with an empty
+  # HOME, and check `trek --version`.
   install-version-smoke:
-    needs: recent-changes
-    if: needs.recent-changes.outputs.run == 'true' && github.event_name != 'schedule'
+    needs: plan
+    if: needs.plan.outputs.kind != 'skip'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -131,3 +207,18 @@ jobs:
 
       - name: Install packed CLI and check trek --version
         run: node scripts/install-smoke.mjs --out "$RUNNER_TEMP/trek-install-smoke"
+
+  # Single required check. Skipped jobs (docs-only diffs) count as passing.
+  ci-ok:
+    if: always()
+    needs: [plan, build-check, test, install-version-smoke]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All required jobs passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "*|*" cancelled "*) exit 1 ;;
+          esac
