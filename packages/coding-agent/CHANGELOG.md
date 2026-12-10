@@ -4,6 +4,16 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.22] - 2026-12-10
+
+### Fixed
+
+- `edit` keeps the file's indentation when oldText used spaces for tabs or dropped the enclosing indent, applies an oldText that skips unchanged lines with one `...` line when newText keeps it, never deletes those skipped lines, reports a retried edit that is already in the file as no change, and names the first differing line when oldText almost matches (#264).
+
+### Added
+
+- Structured layering ladder: typed stay / climb / drop from a LayerDecision, planning-first vs execution-first paths, and subtask contracts with retries and a deterministic join (`src/core/runtime/ladder.ts`, #331). See `docs/hierarchy.md`.
+
 ## [1.0.0-rc.21] - 2026-12-08
 
 ### Fixed
