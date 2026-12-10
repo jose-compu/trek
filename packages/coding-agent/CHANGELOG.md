@@ -4,6 +4,12 @@ Release notes for `@trek/coding-agent`. Upstream Pi history lives in the parent 
 
 ## [Unreleased]
 
+## [1.0.0-rc.23] - 2026-12-10
+
+### Changed
+
+- Version lockstep for the faster-CI release (#348). No runtime changes in the CLI.
+
 ## [1.0.0-rc.22] - 2026-12-10
 
 ### Fixed

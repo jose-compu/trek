@@ -57,7 +57,7 @@ npm run check
 npm run build
 ```
 
-All three must pass. The Husky pre-commit hook runs `npm run check` and `./test.sh --affected` (only workspaces touched by the staged files or their reverse-deps). Pre-push runs `npm run build`. GitHub CI is the daily full `./test.sh` at 05:00 UTC on `main` only if it moved in the last 24 hours. `TREK_FULL_TEST=1` forces the full suite locally.
+All three must pass. The Husky pre-commit hook runs `npm run check` and `./test.sh --affected` (only workspaces touched by the staged files or their reverse-deps). Pre-push runs `npm run build`. GitHub CI uses the same planner (`scripts/affected-tests.mjs`): pull requests, merge queue and pushes to `release-1-0-rc1`/`main` test only the affected workspaces, and lockfile, toolchain, `.github/`, `test.sh` or `scripts/` changes force the full suite. The `ci-ok` job is the single gate. The full suite also runs daily at 05:00 UTC on `release-1-0-rc1` when the branch moved since its last green daily run (`.github/workflows/daily-full.yml`), and on demand via `workflow_dispatch`. `TREK_FULL_TESTS=1` forces the full suite locally.
 
 Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { expandDependents, planAffectedTests } from "./affected-tests.mjs";
+import { expandDependents, parseShard, planAffectedTests, resolvePlan, testEnv } from "./affected-tests.mjs";
 
 describe("planAffectedTests", () => {
 	it("skips docs-only commits", () => {
@@ -75,5 +75,46 @@ describe("planAffectedTests", () => {
 
 	it("expands ai to agent and coding-agent", () => {
 		assert.deepEqual(expandDependents(["ai"]), ["ai", "agent", "coding-agent"]);
+	});
+
+	it("runs the full suite for CI, toolchain and shrinkwrap changes", () => {
+		assert.equal(planAffectedTests([".github/workflows/ci.yml"]).kind, "full");
+		assert.equal(planAffectedTests([".nvmrc"]).kind, "full");
+		assert.equal(planAffectedTests(["packages/coding-agent/npm-shrinkwrap.json"]).kind, "full");
+		assert.equal(planAffectedTests(["tsconfig.base.json"]).kind, "full");
+	});
+
+	it("runs the full suite when a shared root file changes alongside a package", () => {
+		const plan = planAffectedTests(["trek-test.sh", "packages/coding-agent/src/main.ts"]);
+		assert.equal(plan.kind, "full");
+	});
+
+	it("honours TREK_FULL_TESTS and the older TREK_FULL_TEST", () => {
+		assert.equal(resolvePlan(["packages/tui/src/index.ts"], { TREK_FULL_TESTS: "1" }).kind, "full");
+		assert.equal(resolvePlan(["packages/tui/src/index.ts"], { TREK_FULL_TEST: "true" }).kind, "full");
+		assert.equal(resolvePlan(["--full"], {}).kind, "full");
+	});
+
+	it("falls back to the full suite when the diff base is unknown", () => {
+		assert.equal(resolvePlan([], { TREK_AFFECTED_BASE: "0000000000000000000000000000000000000000" }).kind, "full");
+		assert.equal(resolvePlan(["--base", "no-such-rev-for-trek"], {}).kind, "full");
+	});
+
+	it("uses explicit files ahead of the diff base", () => {
+		const plan = resolvePlan(["--base", "no-such-rev-for-trek", "README.md"], {});
+		assert.equal(plan.kind, "skip");
+	});
+
+	it("strips git hook variables from the test environment", () => {
+		const env = testEnv({ GIT_DIR: "/repo/.git", GIT_INDEX_FILE: "/repo/.git/index", PATH: "/bin" });
+		assert.equal(env.GIT_DIR, undefined);
+		assert.equal(env.GIT_INDEX_FILE, undefined);
+		assert.equal(env.PATH, "/bin");
+	});
+
+	it("parses CI shard specs", () => {
+		assert.deepEqual(parseShard("2/3"), { index: 2, count: 3 });
+		assert.equal(parseShard("4/3"), undefined);
+		assert.equal(parseShard(undefined), undefined);
 	});
 });

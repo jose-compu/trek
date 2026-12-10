@@ -73,8 +73,10 @@ unset AWS_WEB_IDENTITY_TOKEN_FILE
 unset BEDROCK_EXTENSIVE_MODEL_TEST
 
 echo "Running tests without API keys..."
+# Both modes go through the shared planner (scripts/affected-tests.mjs), which
+# also strips git hook variables and honours TREK_TEST_SHARD in CI.
 if [[ "${1:-}" == "--affected" ]]; then
     node scripts/affected-tests.mjs
 else
-    npm test
+    node scripts/affected-tests.mjs --full
 fi

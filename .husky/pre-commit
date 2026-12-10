@@ -1,6 +1,9 @@
 #!/bin/sh
 
-# Local stand-in for GitHub CI (which runs once daily at 06:00 CET).
+# Local stand-in for GitHub CI. Tests use the same planner as PR/push CI
+# (scripts/affected-tests.mjs): only workspaces affected by the staged files,
+# full suite for lockfile/toolchain/.github/test.sh/script changes.
+# TREK_FULL_TESTS=1 git commit ... runs the whole suite.
 # Get list of staged files before running check
 STAGED_FILES=$(git diff --cached --name-only)
 
@@ -51,8 +54,12 @@ for file in $STAGED_FILES; do
 done
 
 if [ $CODE_STAGED -eq 1 ]; then
-  echo "Running tests affected by staged files (GitHub CI is the daily full suite)..."
-  ./test.sh --affected
+  echo "Running tests affected by staged files (TREK_FULL_TESTS=1 runs everything)..."
+  # Git exports GIT_DIR (in worktrees) and GIT_INDEX_FILE to hooks. Tests that
+  # create temporary repos must not inherit them, or they write into this repo.
+  # The planner reads the staged list first, then strips these for the runners.
+  TREK_AFFECTED_FILES="$(git diff --cached --name-only --diff-filter=ACMRD)" \
+    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_COMMON_DIR -u GIT_PREFIX ./test.sh --affected
   if [ $? -ne 0 ]; then
     echo "Tests failed. Fix them before committing."
     exit 1

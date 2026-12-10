@@ -1,0 +1,118 @@
+name: Daily full suite
+
+# Full test suite once a day, per long-lived branch, but only when the branch
+# head changed since its last green daily run. A cache entry keyed on the
+# tested SHA is the marker; an unchanged branch finishes green in seconds.
+# Scheduled runs always use this file from the default branch (main), so keep
+# main's copy in sync. workflow_dispatch with force=true ignores the marker.
+on:
+  schedule:
+    - cron: "0 5 * * *" # 05:00 UTC (02:00 Buenos Aires, 06:00 CET)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run even if the branch has not changed since the last green daily run
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-full
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  full-suite:
+    name: full suite (${{ matrix.branch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # main is still the 0.19 line and has not moved since Nov 2026; add it
+        # here once the 1.0 line lands on main.
+        branch: [release-1-0-rc1]
+    steps:
+      - name: Resolve branch head
+        id: head
+        env:
+          BRANCH: ${{ matrix.branch }}
+          REPO: ${{ github.repository }}
+        run: |
+          sha=$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)
+          if [ -z "$sha" ]; then echo "::error::Branch $BRANCH not found"; exit 1; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "$BRANCH is at $sha"
+
+      - name: Check last green daily run
+        id: marker
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .daily-full-marker
+          key: daily-full-v1-${{ matrix.branch }}-${{ steps.head.outputs.sha }}
+          lookup-only: true
+
+      - name: Decide
+        id: decide
+        env:
+          HIT: ${{ steps.marker.outputs.cache-hit }}
+          FORCE: ${{ inputs.force }}
+          SHA: ${{ steps.head.outputs.sha }}
+        run: |
+          if [ "$HIT" = "true" ] && [ "$FORCE" != "true" ]; then
+            echo "No new commits since the last green daily run ($SHA); skipping." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.decide.outputs.run == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ steps.head.outputs.sha }}
+
+      - name: Setup Node.js
+        if: steps.decide.outputs.run == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install system dependencies
+        if: steps.decide.outputs.run == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fd-find ripgrep
+          sudo ln -sf "$(which fdfind)" /usr/local/bin/fd
+
+      - name: Install dependencies
+        if: steps.decide.outputs.run == 'true'
+        run: npm ci --ignore-scripts
+
+      - name: Install LogosDB native binding
+        if: steps.decide.outputs.run == 'true'
+        run: npm rebuild logosdb
+
+      - name: Build
+        if: steps.decide.outputs.run == 'true'
+        run: npm run build
+
+      - name: Check
+        if: steps.decide.outputs.run == 'true'
+        run: npm run check
+
+      - name: Full test suite
+        if: steps.decide.outputs.run == 'true'
+        run: ./test.sh
+
+      - name: Record green run
+        if: steps.decide.outputs.run == 'true'
+        run: echo "${{ steps.head.outputs.sha }}" > .daily-full-marker
+
+      - name: Save marker
+        if: steps.decide.outputs.run == 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .daily-full-marker
+          key: daily-full-v1-${{ matrix.branch }}-${{ steps.head.outputs.sha }}

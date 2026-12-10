@@ -23,7 +23,7 @@ jobs:
       run: ${{ steps.gate.outputs.run }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'refs/heads/main' }}
@@ -48,12 +48,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Lacan Scan
-        uses: jose-compu/lacan-scan@v5
+        uses: jose-compu/lacan-scan@31ff7c4515e8c0fbbbb4ef54bfe1b6fdafa41d9c # v5.0.0
         with:
           path: .
           fail-on: HIGH
@@ -62,7 +62,7 @@ jobs:
           version: "5"
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6
         if: always() && hashFiles('lacan.sarif') != ''
         with:
           sarif_file: lacan.sarif
