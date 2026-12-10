@@ -260,6 +260,7 @@ import {
 	startLadderRole,
 	stripEscalateSignal,
 } from "./runtime/escalate.ts";
+import { formatLadderStep, resolveLadderStep } from "./runtime/ladder.ts";
 import { parseControlAsk } from "./runtime/layer-control.ts";
 import {
 	climbHandoffBrief,
@@ -3982,6 +3983,10 @@ export class AgentSession {
 		const config = loadRuntimeConfig({ agentDir: getAgentDir(), cwd: this._cwd });
 		const resolved = this._resolve(config);
 		const from = this._ladderRole ?? this._lastHierarchyRole ?? startLadderRole(resolved);
+		if (decision) {
+			const step = resolveLadderStep(from, decision, resolved);
+			debugLog("runtime", "ladder step", { ...step, trace: formatLadderStep(step) });
+		}
 		const topicSignal = parseNewTopicSignal(text);
 		if (topicSignal) {
 			const cleanedTopic = stripNewTopicSignal(stripEscalateSignal(text));

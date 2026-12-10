@@ -356,6 +356,222 @@ function findAnchoredBlock(content: string, oldText: string): { index: number; m
 	return { index: starts[start], matchLength: endOffset - starts[start] };
 }
 
+function leadingWhitespace(line: string): string {
+	return /^[ \t]*/.exec(line)?.[0] ?? "";
+}
+
+/**
+ * Edit matching ignores indentation, so a model may quote a block with spaces when the
+ * file uses tabs, or drop the enclosing indent entirely. Writing newText as sent would then
+ * break the file's indentation. Map newText indents through the indents seen on the paired
+ * oldText and file lines. Lines whose indent cannot be mapped are left as sent.
+ */
+export function reindentReplacement(oldText: string, matchedText: string, newText: string): string {
+	const oldLines = oldText.split("\n");
+	const fileLines = matchedText.split("\n");
+	if (oldLines.length !== fileLines.length) {
+		return newText;
+	}
+	const map = new Map<string, string>();
+	for (let i = 0; i < oldLines.length; i++) {
+		if (oldLines[i].trim().length === 0 || fileLines[i].trim().length === 0) {
+			continue;
+		}
+		const from = leadingWhitespace(oldLines[i]);
+		const to = leadingWhitespace(fileLines[i]);
+		const known = map.get(from);
+		if (known !== undefined && known !== to) {
+			return newText;
+		}
+		map.set(from, to);
+	}
+	if (map.size === 0 || [...map].every(([from, to]) => from === to)) {
+		return newText;
+	}
+
+	const pairs = [...map].sort((left, right) => left[0].length - right[0].length);
+	const [baseFrom, baseTo] = pairs[0];
+	let stepFrom: string | undefined;
+	let stepTo: string | undefined;
+	for (const [from, to] of pairs.slice(1)) {
+		if (from.startsWith(baseFrom) && to.startsWith(baseTo) && to.length > baseTo.length) {
+			stepFrom = from.slice(baseFrom.length);
+			stepTo = to.slice(baseTo.length);
+			break;
+		}
+	}
+	if (stepFrom === undefined && baseFrom.length > 0 && baseTo.length > 0) {
+		if (/^ +$/.test(baseFrom) && /^\t+$/.test(baseTo) && baseFrom.length % baseTo.length === 0) {
+			stepFrom = " ".repeat(baseFrom.length / baseTo.length);
+			stepTo = "\t";
+		} else if (/^\t+$/.test(baseFrom) && /^ +$/.test(baseTo) && baseTo.length % baseFrom.length === 0) {
+			stepFrom = "\t";
+			stepTo = " ".repeat(baseTo.length / baseFrom.length);
+		}
+	}
+	const repeatsOf = (text: string, unit: string | undefined): number | undefined => {
+		if (text.length === 0) return 0;
+		if (!unit || text.length % unit.length !== 0 || unit.repeat(text.length / unit.length) !== text) {
+			return undefined;
+		}
+		return text.length / unit.length;
+	};
+	const baseLevels = repeatsOf(baseFrom, stepFrom);
+	const levelAligned = baseLevels !== undefined && stepTo !== undefined && stepTo.repeat(baseLevels) === baseTo;
+
+	return newText
+		.split("\n")
+		.map((line) => {
+			if (line.trim().length === 0) {
+				return line;
+			}
+			const indent = leadingWhitespace(line);
+			const body = line.slice(indent.length);
+			const mapped = map.get(indent);
+			if (mapped !== undefined) {
+				return mapped + body;
+			}
+			if (indent.startsWith(baseFrom)) {
+				const rest = indent.slice(baseFrom.length);
+				const levels = repeatsOf(rest, stepFrom);
+				return baseTo + (levels !== undefined && stepTo !== undefined ? stepTo.repeat(levels) : rest) + body;
+			}
+			if (levelAligned) {
+				const levels = repeatsOf(indent, stepFrom);
+				if (levels !== undefined && stepTo !== undefined) {
+					return stepTo.repeat(levels) + body;
+				}
+			}
+			return line;
+		})
+		.join("\n");
+}
+
+const ELISION_LINE = /^\s*(?:(?:\/\/|#|--|\/\*|<!--|\*)\s*(?:\.{3}|\u2026)[^\n]{0,60}|(?:\.{3}|\u2026))\s*$/;
+
+function elisionIndexes(lines: string[]): number[] {
+	const hits: number[] = [];
+	for (let i = 0; i < lines.length; i++) {
+		if (ELISION_LINE.test(lines[i])) {
+			hits.push(i);
+		}
+	}
+	return hits;
+}
+
+/**
+ * oldText that skips unchanged lines with a single `...` (or `// ...`) line. The lines before
+ * and after the marker must each match the file, the head uniquely, with the tail within a
+ * bounded window. newText must keep the marker so the skipped lines are preserved verbatim.
+ */
+function findElidedEdit(
+	content: string,
+	oldText: string,
+	newText: string,
+): { index: number; matchLength: number; newText: string } | { error: string } | undefined {
+	const oldLines = oldText.split("\n");
+	const oldMarks = elisionIndexes(oldLines);
+	if (oldMarks.length !== 1) {
+		return undefined;
+	}
+	const mark = oldMarks[0];
+	const head = oldLines.slice(0, mark);
+	const tail = oldLines.slice(mark + 1);
+	if (!head.some((line) => line.trim()) || !tail.some((line) => line.trim())) {
+		return undefined;
+	}
+	const headSpans = collectLineSpans(content, `${head.join("\n")}\n`);
+	if (headSpans.length !== 1) {
+		return undefined;
+	}
+	const headSpan = headSpans[0];
+	const headEnd = headSpan.index + headSpan.matchLength;
+	const MAX_SKIPPED_LINES = 2000;
+	const tailSpan = collectLineSpans(content, tail.join("\n")).find((span) => span.index >= headEnd);
+	if (!tailSpan) {
+		return undefined;
+	}
+	const middle = content.slice(headEnd, tailSpan.index);
+	if (middle.split("\n").length - 1 > MAX_SKIPPED_LINES) {
+		return undefined;
+	}
+	const newLines = newText.split("\n");
+	const newMarks = elisionIndexes(newLines);
+	if (newMarks.length !== 1) {
+		return {
+			error: "oldText skips lines with a `...` line. Keep the same `...` line in newText to leave those lines as they are, or quote the full block. Do not rewrite the file.",
+		};
+	}
+	const newHead = newLines.slice(0, newMarks[0]);
+	const newTail = newLines.slice(newMarks[0] + 1).join("\n");
+	const headText = newHead.length > 0 ? `${newHead.join("\n")}\n` : "";
+	return {
+		index: headSpan.index,
+		matchLength: tailSpan.index + tailSpan.matchLength - headSpan.index,
+		newText: headText + middle + newTail,
+	};
+}
+
+/** Where the quoted block stops matching the file: the first differing line after the longest matching prefix. */
+function firstMismatchHint(content: string, oldText: string): string | undefined {
+	const needleRaw = oldText.split("\n");
+	if (needleRaw.length > 1 && needleRaw[needleRaw.length - 1] === "") {
+		needleRaw.pop();
+	}
+	if (needleRaw.length < 2) {
+		return undefined;
+	}
+	const needle = needleRaw.map(lineMatchKey);
+	if (needle[0].length === 0) {
+		return undefined;
+	}
+	const lines = content.split("\n");
+	const keys = lines.map(lineMatchKey);
+	let best: { start: number; matched: number } | undefined;
+	let ties = 0;
+	for (let i = 0; i < keys.length; i++) {
+		if (keys[i] !== needle[0]) {
+			continue;
+		}
+		let matched = 1;
+		while (matched < needle.length && i + matched < keys.length && keys[i + matched] === needle[matched]) {
+			matched++;
+		}
+		if (!best || matched > best.matched) {
+			best = { start: i, matched };
+			ties = 0;
+		} else if (matched === best.matched) {
+			ties++;
+		}
+	}
+	if (!best || ties > 0 || best.matched >= needle.length) {
+		return undefined;
+	}
+	const fileLine = best.start + best.matched;
+	const expected = needleRaw[best.matched];
+	const actual = fileLine < lines.length ? lines[fileLine] : "<end of file>";
+	return `oldText matches L${best.start + 1}-L${fileLine} but line ${best.matched + 1} differs.\n  expected: ${expected}\n  L${fileLine + 1}| ${actual}`;
+}
+
+/**
+ * True when oldText is gone and a distinctive newText already sits in the file once,
+ * which means this edit was applied earlier (for example a retried call).
+ */
+function looksAlreadyApplied(content: string, oldText: string, newText: string): boolean {
+	const replacement = newText.trim();
+	if (replacement.length < 20 || replacement.split("\n").length < 2) {
+		return false;
+	}
+	if (normalizeForFuzzyMatch(oldText).includes(normalizeForFuzzyMatch(replacement))) {
+		return false;
+	}
+	const exact = content.split(newText).length - 1;
+	if (exact === 1) {
+		return true;
+	}
+	return exact === 0 && collectLineSpans(content, newText).length === 1;
+}
+
 function oldTextForMatch(content: string, oldText: string): string {
 	if (fuzzyFindText(content, oldText).found || findAnchoredBlock(content, oldText)) {
 		return oldText;
@@ -471,6 +687,7 @@ function getNotFoundError(
 	content: string,
 	oldText: string,
 ): Error {
+	const mismatch = firstMismatchHint(content, oldText);
 	const similar = similarLineHint(content, oldText);
 	const where = similar ? ` (nearest L${similar.line})` : "";
 	const hint = "Re-read and retry with those lines. Do not rewrite the file.";
@@ -478,7 +695,8 @@ function getNotFoundError(
 		totalEdits === 1
 			? `Could not find the exact text in ${path}${where}. ${hint}`
 			: `Could not find edits[${editIndex}] in ${path}${where}. ${hint}`;
-	return new Error(similar ? `${prefix}\n${similar.text}` : prefix);
+	const details = [similar?.text, mismatch].filter((part): part is string => Boolean(part));
+	return new Error(details.length > 0 ? `${prefix}\n${details.join("\n")}` : prefix);
 }
 
 function getDuplicateError(path: string, editIndex: number, totalEdits: number, occurrences: number): Error {
@@ -563,8 +781,31 @@ export function applyEditsToNormalizedContent(
 	for (let i = 0; i < normalizedEdits.length; i++) {
 		const edit = normalizedEdits[i];
 		const direct = fuzzyFindText(baseContent, edit.oldText);
-		const anchored = direct.found ? undefined : findAnchoredBlock(baseContent, edit.oldText);
+		// An oldText that skips lines with `...` must never anchor on its first and last lines:
+		// that would silently delete the skipped lines.
+		const elides = !direct.found && elisionIndexes(edit.oldText.split("\n")).length > 0;
+		const anchored = direct.found || elides ? undefined : findAnchoredBlock(baseContent, edit.oldText);
 		if (!direct.found && !anchored) {
+			const elided = findElidedEdit(baseContent, edit.oldText, edit.newText);
+			if (elided && "error" in elided) {
+				throw new Error(
+					normalizedEdits.length === 1
+						? `Could not apply the edit in ${path}: ${elided.error}`
+						: `Could not apply edits[${i}] in ${path}: ${elided.error}`,
+				);
+			}
+			if (elided) {
+				matchedEdits.push({
+					editIndex: i,
+					matchIndex: elided.index,
+					matchLength: elided.matchLength,
+					newText: elided.newText,
+				});
+				continue;
+			}
+			if (looksAlreadyApplied(baseContent, edit.oldText, edit.newText)) {
+				continue;
+			}
 			throw getNotFoundError(path, i, normalizedEdits.length, baseContent, edit.oldText);
 		}
 		const matchResult: FuzzyMatchResult = anchored
@@ -597,11 +838,19 @@ export function applyEditsToNormalizedContent(
 		}
 
 		for (const span of spans) {
+			const newText =
+				matchResult.kind === "lineSpan"
+					? reindentReplacement(
+							edit.oldText,
+							baseContent.slice(span.index, span.index + span.matchLength),
+							edit.newText,
+						)
+					: edit.newText;
 			matchedEdits.push({
 				editIndex: i,
 				matchIndex: span.index,
 				matchLength: span.matchLength,
-				newText: edit.newText,
+				newText,
 			});
 		}
 	}

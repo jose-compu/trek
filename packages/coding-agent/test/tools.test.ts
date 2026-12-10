@@ -1114,7 +1114,7 @@ describe("edit tool fuzzy matching", () => {
 		});
 
 		expect(getTextOutput(result)).toContain("Successfully replaced");
-		expect(readFileSync(testFile, "utf-8")).toBe("def run():\nprint('c')\nprint('d')\n");
+		expect(readFileSync(testFile, "utf-8")).toBe("def run():\n    print('c')\n    print('d')\n");
 	});
 
 	it("replaces a unique block when the middle lines have drifted", async () => {
@@ -1510,7 +1510,7 @@ describe("edit tool fuzzy matching", () => {
 		});
 
 		expect(getTextOutput(result)).toContain("Successfully replaced");
-		expect(readFileSync(testFile, "utf-8")).toBe("def run():\n    print('c')\n    print('d')\n");
+		expect(readFileSync(testFile, "utf-8")).toBe("def run():\n\tprint('c')\n\tprint('d')\n");
 	});
 
 	it("should detect duplicates after fuzzy normalization", async () => {

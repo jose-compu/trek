@@ -1,10 +1,24 @@
 # Trek Changelog
 
-Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.21`).
+Monorepo release notes for **Trek Agent** (`trek-monorepo` @ `1.0.0-rc.22`).
 
 User-facing CLI details also live in [`packages/coding-agent/CHANGELOG.md`](packages/coding-agent/CHANGELOG.md) (shown at startup via `/changelog`). Package-specific histories: `packages/{ai,agent,tui}/CHANGELOG.md` (Pi upstream; Trek renames only where noted).
 
 ## [Unreleased]
+
+## [1.0.0-rc.22] - 2026-12-10
+
+### Fixed
+
+- `edit` no longer falls into the read, fail, read, retry loop as often ([#264](https://github.com/jose-compu/trek/issues/264)): it keeps the file's indentation when oldText used other indentation (spaces vs tabs, or a dropped enclosing indent), applies an oldText that skips unchanged lines with one `...` line when newText keeps that line, refuses (instead of anchoring across) an elided oldText whose newText would delete the skipped lines, treats a retried edit whose replacement is already in the file as no change, and names the first differing line on a near miss.
+
+### Added
+
+- Structured layering ladder ([#331](https://github.com/jose-compu/trek/issues/331)): `resolveLadderStep` turns a LayerDecision into stay / climb / drop / delegate on the bound roles, `chooseLadderPath` picks planning-first or execution-first, and `parseLadderPlan` + `runSubtaskPlan` run subtask contracts on lower floors with retries and a deterministic, plan-ordered join. Ladder steps are written to the debug trace. Documented in `packages/coding-agent/docs/hierarchy.md`.
+
+### Changed
+
+- README and ROADMAP synced to rc.22.
 
 ## [1.0.0-rc.21] - 2026-12-08
 

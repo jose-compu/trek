@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.0-rc.22] - 2026-12-10
+
+### Changed
+
+- Version lockstep with `@trek/coding-agent` 1.0.0-rc.22.
+
 ## [1.0.0-rc.21] - 2026-12-08
 
 ### Changed

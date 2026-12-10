@@ -92,6 +92,28 @@ Named pins (`use planning`, `descalate to tooling`, including `swith`) are a clo
 
 Then: `↓ … → decision · <label>`, footer shows d1, then `↑ decision → tooling · route` for the generative turn. Same-topic follow-ups keep the climbed floor.
 
+## Structured ladder (1.0.0-rc.22)
+
+The ladder has two phases. **Planning** (Planning, Frontier) explores, forms hypotheses, and breaks the task down. **Executing** (Workhorse, Tooling) implements and verifies. Decision only routes.
+
+**Paths.** A turn is *execution-first* by default: Workhorse acts and climbs only when it judges it must. A turn is *planning-first* when it starts on Planning or Frontier, or when the router's LayerDecision is `escalate` or targets `planning` / `frontier` (`chooseLadderPath`).
+
+**Reflexive climb / drop.** The active role returns a LayerDecision (`action`, `target`, `confidence`, `reason`, `evidence`). `resolveLadderStep` turns it into one move against the roles that are bound:
+
+| Decision | Move |
+| --- | --- |
+| `continue` | `stay` |
+| `escalate` | `climb` one rung, or to the named higher rung. Top rung, unbound target, or a named lower rung ⇒ `stay` (escalate never demotes). From Decision ⇒ Workhorse. Empty evidence ⇒ `ask_human`. |
+| `descalate` | `drop` one rung, or to the named lower rung; Workhorse drops to Decision. Already on Decision ⇒ `stay`. |
+| `delegate` | `delegate` to Tooling when bound (the floor does not move), else `stay`. |
+| `verify`, `ask_human`, `stop` | Same name, floor unchanged. |
+
+Climb, drop, and delegate carry the five-field handoff brief. Each resolved step is written to the debug trace as one line, e.g. `planning ↑ workhorse → planning · reason`.
+
+**Subtask contracts.** Planning hands execution a plan (`LADDER_PLAN_JSON_SCHEMA`, parsed by `parseLadderPlan`): a goal plus up to 12 steps, each with `id`, `goal`, `runner` (`workhorse` or `tooling`), `inputs`, `success` criteria, `dependsOn` (earlier steps only), and `maxAttempts` (1–3). `runSubtaskPlan` runs dependency waves; steps in one wave may run in parallel on the seeded CPA schedule, or one at a time for a shared session. A step is `ok` only when its reply names every success criterion; failures are retried up to `maxAttempts`, and dependents of a failed step are `skipped`. The join is in plan order, never completion order, and its status is `ok`, `partial`, or `fail` with every retry, failure, and skip in the evidence. `ladderJoinPrompt` gives Workhorse the joined results to finish the task.
+
+This release adds the typed contract and the trace. The session's existing climb / drop wiring is unchanged.
+
 ## Decision Models (LFM d1)
 
 Purpose-built for classification, routing, and scoring ([Liquid Decision Models](https://docs.liquid.ai/lfm/models/decision-models)). One API / local call returns probabilities over a fixed set of outcomes.
@@ -146,7 +168,7 @@ roles:
 
 ## Related tests
 
-- Unit: `test/escalation-ladder.test.ts`
+- Unit: `test/escalation-ladder.test.ts`, `test/ladder.test.ts` (stay / climb / drop, plan → subtasks → join)
 - Optional live GGUF matrix: `test/escalation-live.test.ts`
   - Batteries per suite/role: `escalate:next`, named planning/frontier, ambiguous
   - No-escalate battery: typo, arithmetic, yes/no, clear choice, one-liner code, path echo — model answers in-tier with no escalate JSON
